@@ -1,0 +1,12 @@
+{
+	# Cloudflare terminates HTTPS; Caddy only sees plain HTTP from the tunnel.
+	auto_https off
+}
+
+# Root domain landing page.
+http://{$DOMAIN} {
+	respond "Nothing to see here." 200
+}
+
+# Each idea ships its own site block in apps/<name>/Caddyfile.
+import /apps/*/Caddyfile

@@ -1,0 +1,40 @@
+# dumb-ideas
+
+One-off ideas, each served from one Windows computer at `https://<name>.<domain>`.
+
+## How it works
+
+- `apps/<name>/` holds one idea: a `docker-compose.yml`, an `app/` folder, and a `Caddyfile` site block.
+- `proxy/` runs Cloudflare Tunnel and Caddy in Docker. The tunnel brings traffic in with no open ports on the home network. Cloudflare handles HTTPS. Caddy routes each subdomain to its app.
+- A scheduled task checks GitHub every minute. When `main` changes, it pulls and rebuilds (`scripts/deploy.ps1`). Nothing on GitHub can reach into the computer.
+
+## New idea
+
+```
+scripts/new-idea.sh my-idea
+```
+
+Edit `apps/my-idea/app/`, commit, and push to `main`. It is live within about two minutes.
+
+## One-time setup
+
+### Cloudflare
+
+1. Buy the domain at Cloudflare (Domain Registration > Register Domains), or add an existing domain and switch its nameservers to Cloudflare.
+2. Open Zero Trust > Networks > Tunnels > Create a tunnel. Pick Cloudflared and name it `dumb-ideas`.
+3. On the install screen, choose Docker. Copy only the long token after `--token`. Skip running the command.
+4. Add a public hostname: leave subdomain blank, pick the domain, service type `HTTP`, URL `caddy:80`.
+5. Add a second public hostname: subdomain `*`, same domain, same service.
+6. In DNS > Records, confirm a proxied CNAME `*` points to `<tunnel id>.cfargotunnel.com`. Add it if missing.
+
+### Windows computer
+
+1. Open PowerShell (not as admin) and run:
+   `irm https://raw.githubusercontent.com/Corndog55/dumb-ideas/main/scripts/setup.ps1 | iex`
+2. If it installs Docker Desktop, restart, open Docker Desktop once, and run the command again.
+3. In Docker Desktop > Settings > General, turn on "Start Docker Desktop when you sign in".
+4. Run `notepad $HOME\dumb-ideas\proxy\.env` and fill in `DOMAIN` and `TUNNEL_TOKEN`.
+5. Run `powershell -ExecutionPolicy Bypass -File $HOME\dumb-ideas\scripts\deploy.ps1 -Force`.
+6. In Windows power settings, set sleep to Never. The computer must stay signed in for Docker Desktop to run.
+
+Secrets live only in `proxy/.env` on the computer. It is git-ignored. Deploy output goes to `deploy.log`.
