@@ -1,6 +1,6 @@
 # dumb-ideas
 
-One-off ideas, each served from one Windows computer at `https://<name>.<domain>`.
+One-off ideas, each served from one Windows computer at `https://<name>.almostcertian.com`.
 
 ## How it works
 
