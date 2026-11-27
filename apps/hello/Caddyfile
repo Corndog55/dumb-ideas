@@ -1,0 +1,3 @@
+http://hello.{$DOMAIN} {
+	reverse_proxy hello-app:3000
+}
