@@ -149,9 +149,18 @@ async function loadVoices() {
     )
     .join("");
 }
+// Changing voice or speed after making audio clears the old clip so it can't be mistaken for the new choice.
+function choiceChanged() {
+  if (!state.audioUrl) return;
+  resetAudio();
+  $("status").textContent = "Settings changed. Press Make audio to hear the new version.";
+}
 $("voices").addEventListener("change", (e) => {
-  if (e.target.name === "voice") state.voice = e.target.value;
+  if (e.target.name !== "voice") return;
+  state.voice = e.target.value;
+  choiceChanged();
 });
+$("speed").addEventListener("change", choiceChanged);
 
 const sampler = new Audio();
 $("voices").addEventListener("click", (e) => {
