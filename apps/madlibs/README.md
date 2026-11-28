@@ -16,6 +16,10 @@ Mad libs that read themselves out loud. Served at `https://madlibs.almostcertian
 
 `app/voices.json` lists the voices. The Docker build downloads each one (about 63 MB) from the `rhasspy/piper-voices` repo on Hugging Face, so the first build pulls about 450 MB. Later builds reuse the cached layer unless `voices.json` changes. Browse more voices at https://rhasspy.github.io/piper-samples/.
 
+### Characters
+
+`app/public/characters.js` adds character voices on top of the normal ones: Pirate, Robot, Chipmunk, Giant, Ghost, and Old-Time Radio. Each one picks a base voice, adds an intro and outro line, swaps some words (the pirate says "ye" and "aye"), and runs a sound effect from `app/effects.js` (pitch shift, echo, ring modulation, radio filter). The effects are plain JavaScript, so nothing extra is installed.
+
 Voice licenses come from each voice's training data and vary. Each voice's model card is copied into the image at `/opt/voices/<id>.MODEL_CARD`. This site is a free, non-commercial toy; check the cards before using it any other way.
 
 ## Run it alone

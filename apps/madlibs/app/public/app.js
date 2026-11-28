@@ -128,26 +128,27 @@ $("again").addEventListener("click", () => startStory(state.story.id));
 
 let voices = [];
 async function loadVoices() {
+  let data = {};
   try {
-    voices = await (await fetch("/api/voices")).json();
-  } catch {
-    voices = [];
-  }
+    data = await (await fetch("/api/voices")).json();
+  } catch {}
+  const normal = data.voices || [];
+  const chars = data.characters || [];
+  voices = [...chars, ...normal];
   if (!voices.length) {
     $("voices").innerHTML = `<p class="status">Audio is not available right now.</p>`;
     $("make-audio").disabled = true;
     return;
   }
-  state.voice = voices[0].id;
-  $("voices").innerHTML = voices
-    .map(
-      (v) => `<div class="voice">
+  state.voice = (normal[0] || chars[0]).id;
+  const card = (v, meta) => `<div class="voice">
         <label><input type="radio" name="voice" value="${esc(v.id)}" ${v.id === state.voice ? "checked" : ""}>
-          <span class="voice-name">${esc(v.label)}</span><span class="voice-meta">${esc(v.accent)} ${esc(v.voice)}</span></label>
+          <span class="voice-name">${esc(v.label)}</span><span class="voice-meta">${esc(meta)}</span></label>
         <button type="button" class="link sample" data-voice="${esc(v.id)}" aria-label="Hear a sample of ${esc(v.label)}">Sample</button>
-      </div>`
-    )
-    .join("");
+      </div>`;
+  $("voices").innerHTML =
+    (normal.length ? `<h3 class="voice-group">Narrators</h3>` + normal.map((v) => card(v, `${v.accent} ${v.voice}`)).join("") : "") +
+    (chars.length ? `<h3 class="voice-group">Characters</h3>` + chars.map((v) => card(v, v.blurb)).join("") : "");
 }
 // Changing voice or speed after making audio clears the old clip so it can't be mistaken for the new choice.
 function choiceChanged() {

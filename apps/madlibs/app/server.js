@@ -5,6 +5,8 @@ import { readFile, access } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { STORIES } from "./public/stories.js";
 import { blanksFor, fill, cleanWord } from "./public/madlib.js";
+import { CHARACTERS, characterLines } from "./public/characters.js";
+import { applyEffect } from "./effects.js";
 
 const PUBLIC = join(import.meta.dirname, "public");
 const PIPER_BIN = process.env.PIPER_BIN || "/opt/piper/piper";
@@ -28,7 +30,9 @@ for (const v of catalog) {
     console.warn(`voice ${v.id} not found in ${VOICES_DIR}; skipping`);
   }
 }
-console.log(`voices: ${VOICES.map((v) => v.label).join(", ") || "none"}`);
+// Characters whose base voice is installed. Ids are prefixed so they can't clash with voice ids.
+const CHARS = CHARACTERS.filter((c) => VOICES.some((v) => v.id === c.base)).map((c) => ({ ...c, id: `char:${c.id}`, voice: VOICES.find((v) => v.id === c.base) }));
+console.log(`voices: ${VOICES.map((v) => v.label).join(", ") || "none"}; characters: ${CHARS.map((c) => c.label).join(", ") || "none"}`);
 const STORY_BY_ID = new Map(STORIES.map((s) => [s.id, s]));
 
 // ---------- Piper ----------
@@ -51,7 +55,7 @@ function withSlot(fn) {
 }
 
 // Each line of text becomes one utterance; Piper streams raw 16-bit mono PCM.
-function synthesize(voice, lines, lengthScale) {
+function synthesize(voice, lines, lengthScale, effect) {
   return withSlot(
     () =>
       new Promise((resolve, reject) => {
@@ -65,7 +69,7 @@ function synthesize(voice, lines, lengthScale) {
         p.on("close", (code) => {
           clearTimeout(timer);
           if (code !== 0) return reject(new Error(`piper exited ${code}: ${err}`));
-          resolve(wav(Buffer.concat(chunks), voice.sampleRate));
+          resolve(wav(applyEffect(effect, Buffer.concat(chunks), voice.sampleRate), voice.sampleRate));
         });
         p.stdin.end(lines.map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n") + "\n");
       })
@@ -123,30 +127,37 @@ async function handleApi(req, res, url) {
   if (url.pathname === "/api/health") return json(res, 200, { ok: true, voices: VOICES.length });
 
   if (url.pathname === "/api/voices") {
-    return json(res, 200, VOICES.map(({ id, label, accent, voice }) => ({ id, label, accent, voice })));
+    return json(res, 200, {
+      voices: VOICES.map(({ id, label, accent, voice }) => ({ id, label, accent, voice })),
+      characters: CHARS.map(({ id, label, blurb }) => ({ id, label, blurb })),
+    });
   }
 
   if (url.pathname === "/api/preview" && req.method === "GET") {
-    const voice = VOICES.find((v) => v.id === url.searchParams.get("voice"));
+    const id = url.searchParams.get("voice");
+    const ch = CHARS.find((c) => c.id === id);
+    const voice = ch?.voice || VOICES.find((v) => v.id === id);
     if (!voice) return json(res, 404, { error: "unknown voice" });
-    if (!previews.has(voice.id)) {
-      previews.set(voice.id, await synthesize(voice, [`Hi, I'm ${voice.label}. Give me your silliest words, and I will read your story out loud.`], 1));
+    if (!previews.has(id)) {
+      const line = ch ? ch.intro.replace("{title}", "your story") : `Hi, I'm ${voice.label}. Give me your silliest words, and I will read your story out loud.`;
+      previews.set(id, await synthesize(voice, [line], ch?.pace || 1, ch?.effect));
     }
-    return sendWav(res, previews.get(voice.id));
+    return sendWav(res, previews.get(id));
   }
 
   if (url.pathname === "/api/speak" && req.method === "POST") {
     const body = await readJson(req);
     const story = STORY_BY_ID.get(body.id);
     if (!story) return json(res, 404, { error: "unknown story" });
-    const voice = VOICES.find((v) => v.id === body.voice) || VOICES[0];
+    const ch = CHARS.find((c) => c.id === body.voice);
+    const voice = ch?.voice || VOICES.find((v) => v.id === body.voice) || VOICES[0];
     if (!voice) return json(res, 503, { error: "no voices installed" });
     const blanks = blanksFor(story);
     const words = Array.isArray(body.words) ? body.words.slice(0, blanks.length).map(cleanWord) : [];
     if (words.length !== blanks.length || words.some((w) => !w)) return json(res, 400, { error: "fill in every blank" });
     const { title, text } = fill(story, words);
-    const lines = [`${title}.`, ...text.split(/\n\s*\n/)];
-    const buf = await synthesize(voice, lines, SPEEDS[body.speed] || 1);
+    const lines = characterLines(ch, title, text);
+    const buf = await synthesize(voice, lines, (SPEEDS[body.speed] || 1) * (ch?.pace || 1), ch?.effect);
     return sendWav(res, buf);
   }
 

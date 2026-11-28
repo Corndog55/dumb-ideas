@@ -110,3 +110,5 @@ mark { background: var(--mark); color: var(--mark-ink); padding: 0 4px; border-r
 .status { color: var(--muted); min-height: 1.5em; margin: 12px 0 0; }
 #player { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
 #player audio { flex: 1 1 280px; width: 100%; }
+.voice-group { grid-column: 1 / -1; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 8px 0 0; }
+.voice-group:first-child { margin-top: 0; }
