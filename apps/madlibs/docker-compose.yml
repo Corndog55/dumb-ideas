@@ -1,0 +1,13 @@
+services:
+  app:
+    build: ./app
+    container_name: madlibs-app
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+    networks:
+      - web
+
+networks:
+  web:
+    external: true

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mad Libs</title>
+  <meta name="description" content="Pick a story, fill in silly words, and hear it read out loud.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📝</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <a href="/" class="brand" id="home">Mad Libs<span>out loud</span></a>
+  </header>
+
+  <main>
+    <!-- Step 1: pick -->
+    <section id="pick" class="step">
+      <h1>Pick a story</h1>
+      <p class="lede">Choose a theme and how many words you want to fill in. You'll hear it read aloud at the end.</p>
+
+      <div class="filters">
+        <div class="filter">
+          <span class="filter-label">Theme</span>
+          <div class="chips" id="themes"></div>
+        </div>
+        <div class="filter">
+          <span class="filter-label">Words to fill in</span>
+          <div class="chips" id="lengths"></div>
+        </div>
+      </div>
+
+      <div class="list-head">
+        <span id="count"></span>
+        <button class="link" id="random" type="button">Surprise me</button>
+      </div>
+      <ul class="cards" id="cards"></ul>
+    </section>
+
+    <!-- Step 2: fill -->
+    <section id="fillin" class="step" hidden>
+      <button class="link back" type="button" data-go="pick">&larr; All stories</button>
+      <h1 id="fill-title"></h1>
+      <p class="lede" id="fill-meta"></p>
+      <form id="form" autocomplete="off">
+        <ol class="blanks" id="blanks"></ol>
+        <div class="actions">
+          <button class="ghost" type="button" id="autofill">Fill the empty ones for me</button>
+          <button class="primary" type="submit">Read my story</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Step 3: story and audio -->
+    <section id="story" class="step" hidden>
+      <button class="link back" type="button" data-go="fillin">&larr; Change my words</button>
+      <article class="paper">
+        <h1 id="story-title"></h1>
+        <div id="story-text"></div>
+      </article>
+
+      <div class="audio-box">
+        <h2>Hear it out loud</h2>
+        <div class="voices" id="voices"></div>
+        <div class="row">
+          <label class="speed">Speed
+            <select id="speed">
+              <option value="slow">Slow and dramatic</option>
+              <option value="normal" selected>Normal</option>
+              <option value="fast">Fast</option>
+            </select>
+          </label>
+          <button class="primary" id="make-audio" type="button">Make audio</button>
+        </div>
+        <p class="status" id="status" role="status"></p>
+        <div id="player" hidden>
+          <audio id="audio" controls></audio>
+          <a class="ghost button" id="download" download>Download audio</a>
+        </div>
+      </div>
+
+      <div class="actions end">
+        <button class="ghost" type="button" id="again">Same story, new words</button>
+        <button class="primary" type="button" data-go="pick">Pick another story</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

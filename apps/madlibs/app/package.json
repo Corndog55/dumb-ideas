@@ -1,0 +1,7 @@
+{
+  "name": "madlibs",
+  "private": true,
+  "author": "ELEN Consulting, Inc.",
+  "type": "module",
+  "scripts": { "start": "node server.js" }
+}
