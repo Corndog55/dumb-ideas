@@ -1,0 +1,3 @@
+http://thanksgiving.{$DOMAIN} {
+	reverse_proxy thanksgiving-app:3000
+}
