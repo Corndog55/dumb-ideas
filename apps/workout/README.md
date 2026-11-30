@@ -12,7 +12,7 @@ Set at the top of `app/public/app.js`:
 
 - Dumbbells: 10 to 80 lb per dumbbell in 10 lb steps, plus 0 to 4 magnetic 1.25 lb add-ons.
 - Barbell: 35 lb bar, up to 255 lb total, in 5 lb steps. Shows the load per side.
-- Treadmill: time (min), distance (mi), incline (%). Rower: time (min), distance (m).
+- Treadmill and rower: each card tracks minutes or distance (mi for the treadmill, m for the rower), picked in Edit.
 
 ## Exercises
 
