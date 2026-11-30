@@ -1,0 +1,18 @@
+services:
+  app:
+    build: ./app
+    container_name: chinup-app
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+    volumes:
+      - data:/data
+    networks:
+      - web
+
+volumes:
+  data:
+
+networks:
+  web:
+    external: true
