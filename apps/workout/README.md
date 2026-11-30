@@ -4,7 +4,7 @@ Workout Log: a phone-first, tap-only tracker for Cory's home gym. Served at `htt
 
 - **Workout:** one card per exercise, grouped by equipment. Each card holds where Cory is currently at (weight, reps, and sets; or time and distance). Tap Edit to change it with buttons. Tap the cards done today, then "Save workout" records them with their current values.
 - **History:** every day saved, or one exercise over time (top set per day).
-- New exercises and hiding unused ones are at the bottom of the Workout screen.
+- New exercises and hiding unused ones are at the bottom of the Workout screen. Rename is in each card's Edit panel (history follows the new name).
 
 ## Equipment
 

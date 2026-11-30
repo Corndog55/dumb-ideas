@@ -250,7 +250,25 @@ function exerciseCard(ex) {
     editing ? h("div", { class: "picker" },
       ex.kind === "dumbbell" ? dumbbellPicker(c) : null,
       ex.kind === "barbell" ? barbellPicker(c) : null,
-      isCardio(ex.kind) ? cardioPicker(ex.kind, c) : [repsPicker(c), setsPicker(c)]) : null);
+      isCardio(ex.kind) ? cardioPicker(ex.kind, c) : [repsPicker(c), setsPicker(c)],
+      h("div", { style: "margin-top:12px" }, btn("✎ Rename", () => openRename(ex), "small ghost"))) : null);
+}
+
+function openRename(ex) {
+  const input = h("input", { type: "text", maxlength: "40", value: ex.name });
+  const save = () => {
+    const name = input.value.replace(/\s+/g, " ").trim();
+    if (!name) return input.focus();
+    ex.name = name; // history is linked by id, so it follows the new name
+    saveSetup();
+    closeSheet();
+    render();
+  };
+  input.addEventListener("keydown", (e) => e.key === "Enter" && save());
+  openSheet(h("h2", {}, "Rename exercise"), input,
+    h("div", { class: "row", style: "margin-top:16px" }, btn("Save", save, "primary"), btn("Cancel", closeSheet, "ghost")));
+  input.focus();
+  input.select();
 }
 
 function setsPicker(c) {
