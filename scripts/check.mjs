@@ -28,6 +28,7 @@ for (const name of apps) {
   if (existsSync(join(root, dir, "docker-compose.yml"))) {
     const compose = read(`${dir}/docker-compose.yml`);
     if (!compose.includes(`container_name: ${name}-app`)) errors.push(`${dir}/docker-compose.yml: container_name should be ${name}-app`);
+    if (!compose.includes("file: ../_common.yml")) errors.push(`${dir}/docker-compose.yml: should extend ../_common.yml (shared restart, logs, healthcheck)`);
   }
 }
 

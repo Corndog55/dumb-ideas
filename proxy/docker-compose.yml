@@ -2,16 +2,21 @@
 # Cloudflare handles HTTPS. Caddy routes each subdomain to its app.
 services:
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2026.11.2  # Cloudflare supports a version for about a year; bump it now and then.
     container_name: cloudflared
     restart: unless-stopped
     command: tunnel --no-autoupdate run
     env_file: .env
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "3"
     networks:
       - web
 
   caddy:
-    image: caddy:2
+    image: caddy:2.11
     container_name: caddy
     restart: unless-stopped
     env_file: .env
@@ -21,6 +26,11 @@ services:
       - ./landing:/srv/landing:ro
       - caddy_data:/data
       - caddy_config:/config
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "3"
     networks:
       - web
 

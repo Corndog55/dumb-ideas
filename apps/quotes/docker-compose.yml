@@ -1,10 +1,10 @@
 services:
   app:
+    extends:
+      file: ../_common.yml
+      service: app
     build: ./app
     container_name: quotes-app
-    restart: unless-stopped
-    environment:
-      - NODE_ENV=production
     networks:
       - web
 

@@ -1,18 +1,19 @@
 services:
   app:
+    extends:
+      file: ../_common.yml
+      service: app
     build: ./app
     container_name: __NAME__-app
-    restart: unless-stopped
-    environment:
-      - NODE_ENV=production
-    volumes:
-      - data:/data
+    # Need files that survive rebuilds? Uncomment these and the volumes block below, and save to /data.
+    # volumes:
+    #   - data:/data
     networks:
       - web
-
-volumes:
-  data:
 
 networks:
   web:
     external: true
+
+# volumes:
+#   data:
