@@ -108,6 +108,7 @@ function cleanSetup(b) {
     if (x.current && typeof x.current === "object") {
       out.current = cleanSet(x.current);
       if (x.current.sets != null) out.current.sets = num(x.current.sets, 1, 20);
+      if (["minutes", "distance"].includes(x.current.mode)) out.current.mode = x.current.mode;
     }
     return out;
   });

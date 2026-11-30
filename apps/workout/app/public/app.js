@@ -11,7 +11,6 @@ const CARDIO = {
   treadmill: [
     { key: "minutes", label: "Time", unit: "min", small: 1, big: 5, max: 300, start: 20 },
     { key: "distance", label: "Distance", unit: "mi", small: 0.1, big: 0.5, max: 50, start: 1 },
-    { key: "incline", label: "Incline", unit: "%", small: 0.5, big: 2, max: 15, start: 0 },
   ],
   rower: [
     { key: "minutes", label: "Time", unit: "min", small: 1, big: 5, max: 300, start: 15 },
@@ -19,6 +18,8 @@ const CARDIO = {
   ],
 };
 const isCardio = (kind) => kind in CARDIO;
+// Cardio tracks one number: minutes or distance. Old entries may hold both.
+const cardioField = (kind, c) => CARDIO[kind].find((f) => f.key === (c.mode === "distance" ? "distance" : "minutes"));
 // How exercises are grouped in the pickers.
 const GROUPS = [["Dumbbells", ["dumbbell"]], ["Barbell", ["barbell"]], ["Bodyweight", ["bodyweight"]], ["Cardio", ["treadmill", "rower"]]];
 
@@ -155,7 +156,7 @@ function defaultsFor(ex) {
   if (ex.kind === "dumbbell") return { weight: 20, reps: 10, sets: 3 };
   if (ex.kind === "barbell") return { weight: 65, reps: 8, sets: 3 };
   if (ex.kind === "bodyweight") return { reps: 10, sets: 3 };
-  return Object.fromEntries(CARDIO[ex.kind].map((f) => [f.key, f.start]));
+  return { mode: "minutes", ...Object.fromEntries(CARDIO[ex.kind].map((f) => [f.key, f.start])) };
 }
 
 // The values Cory is currently at for an exercise. Stored on the exercise; the first time,
@@ -168,6 +169,7 @@ function currentFor(ex) {
       const top = last.sets.reduce((a, x) => ((x.weight || 0) >= (a.weight || 0) ? x : a));
       Object.assign(c, top);
       if (!isCardio(ex.kind)) c.sets = last.sets.length;
+      else if (top.minutes == null && top.distance != null) c.mode = "distance";
     }
     for (const k of Object.keys(c)) if (!(k in defaultsFor(ex))) delete c[k];
     if (ex.kind === "dumbbell") c.weight = snapDumbbell(c.weight);
@@ -178,7 +180,7 @@ function currentFor(ex) {
 }
 
 function describeCurrent(ex, c) {
-  if (isCardio(ex.kind)) return describeSet(ex.kind, c);
+  if (isCardio(ex.kind)) { const f = cardioField(ex.kind, c); return `${fmt(c[f.key])} ${f.unit}`; }
   const reps = `${fmt(c.sets)} × ${fmt(c.reps)} reps`;
   if (ex.kind === "bodyweight") return reps;
   return `${fmt(c.weight)} lb · ${reps}`;
@@ -265,7 +267,7 @@ function saveWorkout() {
   for (const id of selected) {
     const ex = exById(id);
     const c = currentFor(ex);
-    const one = isCardio(ex.kind) ? Object.fromEntries(CARDIO[ex.kind].map((f) => [f.key, c[f.key]]))
+    const one = isCardio(ex.kind) ? { [cardioField(ex.kind, c).key]: c[cardioField(ex.kind, c).key] }
       : ex.kind === "bodyweight" ? { reps: c.reps } : { weight: c.weight, reps: c.reps };
     const sets = isCardio(ex.kind) ? [one] : Array.from({ length: c.sets || 1 }, () => ({ ...one }));
     const e = s.entries.find((x) => x.exerciseId === id);
@@ -351,13 +353,18 @@ function repsPicker(d) {
 }
 
 function cardioPicker(kind, d) {
-  return CARDIO[kind].map((f) =>
-    stepper(f.label, d[f.key], f.unit, f.small, f.big, (v) => { d[f.key] = clamp(round(v), 0, f.max); changed(); }));
+  const f = cardioField(kind, d);
+  return [
+    h("div", { class: "lbl" }, h("span", {}, "Track by")),
+    h("div", { class: "grid g2" }, CARDIO[kind].map((x) =>
+      btn(x.key === "minutes" ? "Minutes" : `Distance (${x.unit})`, () => { d.mode = x.key; changed(); }, `small ${x === f ? "on" : ""}`))),
+    stepper(f.label, d[f.key], f.unit, f.small, f.big, (v) => { d[f.key] = clamp(round(v), 0, f.max); changed(); }),
+  ];
 }
 
 function describeSet(kind, s) {
   if (isCardio(kind)) {
-    return CARDIO[kind].filter((f) => s[f.key] != null && !(f.key === "incline" && !s[f.key]))
+    return CARDIO[kind].filter((f) => s[f.key] != null)
       .map((f) => `${fmt(s[f.key])} ${f.unit}`).join(" · ");
   }
   if (kind === "bodyweight") return `${fmt(s.reps)} reps`;
