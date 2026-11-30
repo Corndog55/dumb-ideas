@@ -2,9 +2,9 @@
 
 Workout Log: a phone-first, tap-only tracker for Cory's home gym. Served at `https://workout.almostcertian.com`.
 
-- **Log:** start a routine or add exercises, then pick the weight and reps with buttons and tap "Log set". Each exercise starts at the weight and reps used last time. ‹ and › change the day, so a missed day can be filled in later.
-- **Routines:** named lists of exercises in order. Also where exercises are added or hidden.
+- **Log:** one screen lists every exercise, grouped by equipment, with what was done last time. Tap one to open its buttons (they start at last time's weight and reps), then tap "Log set". ‹ and › change the day, so a missed day can be filled in later.
 - **History:** every day logged, or one exercise over time (top set per day).
+- New exercises and hiding unused ones are at the bottom of the Log screen.
 
 ## Equipment
 
@@ -13,6 +13,10 @@ Set at the top of `app/public/app.js`:
 - Dumbbells: 10 to 80 lb per dumbbell in 10 lb steps, plus 0 to 4 magnetic 1.25 lb add-ons.
 - Barbell: 35 lb bar, up to 255 lb total, in 5 lb steps. Shows the load per side.
 - Treadmill: time (min), distance (mi), incline (%). Rower: time (min), distance (m).
+
+## Exercises
+
+Defaults (seeded in `app/server.js`): dumbbell bench press, incline press, curls, shoulder press, lunges; barbell squat, deadlift, overhead press, bent-over row; bench dips (reps only); treadmill; rower. A one-time migration in `server.js` moved bench press to dumbbells and added incline press and bench dips to existing data.
 
 ## Data
 
