@@ -1,0 +1,3 @@
+http://madlibs.{$DOMAIN} {
+	reverse_proxy madlibs-app:3000
+}
