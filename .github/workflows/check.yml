@@ -1,0 +1,67 @@
+# Catches mistakes before they reach the home server. The server deploys main on its own,
+# so a red check here means: fix it before merging.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: App layout and landing page list
+        run: node scripts/check.mjs
+      - name: JavaScript syntax
+        run: for f in apps/*/app/*.js apps/*/app/public/*.js; do node --check "$f" || exit 1; done
+      - name: Shell syntax
+        run: bash -n scripts/new-idea.sh
+      - name: PowerShell syntax
+        shell: pwsh
+        run: |
+          $bad = $false
+          foreach ($f in Get-ChildItem scripts/*.ps1) {
+            $errs = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$errs)
+            foreach ($e in $errs) { Write-Host "$($f.Name):$($e.Extent.StartLineNumber) $($e.Message)"; $bad = $true }
+          }
+          if ($bad) { exit 1 }
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker network create web
+      - name: Caddy config
+        run: |
+          image=$(grep -oP 'image:\s*\Kcaddy:\S+' proxy/docker-compose.yml)
+          docker run --rm -e DOMAIN=example.com \
+            -v "$PWD/proxy/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/apps:/apps:ro" \
+            "$image" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Compose files
+        run: |
+          touch proxy/.env
+          docker compose -f proxy/docker-compose.yml config -q
+          for d in apps/*/; do
+            case "$d" in apps/_*) continue;; esac
+            echo "== $d"; docker compose -f "$d/docker-compose.yml" config -q || exit 1
+          done
+      - name: New idea script
+        run: |
+          scripts/new-idea.sh ci-test
+          docker compose -f apps/ci-test/docker-compose.yml config -q
+          rm -rf apps/ci-test
+      - name: Build every app
+        run: |
+          for d in apps/*/; do
+            case "$d" in apps/_*) continue;; esac
+            echo "== $d"; docker compose -p "$(basename "$d")" -f "$d/docker-compose.yml" build || exit 1
+          done
