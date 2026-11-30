@@ -5,6 +5,7 @@ One-off ideas, each served from one Windows computer at `https://<name>.almostce
 ## How it works
 
 - `apps/<name>/` holds one idea: a `docker-compose.yml`, an `app/` folder, and a `Caddyfile` site block.
+- `proxy/landing/index.html` is the landing page at `https://almostcertian.com`. Caddy serves it as a static file.
 - `proxy/` runs Cloudflare Tunnel and Caddy in Docker. The tunnel brings traffic in with no open ports on the home network. Cloudflare handles HTTPS. Caddy routes each subdomain to its app.
 - A scheduled task checks GitHub every minute. When `main` changes, it pulls and rebuilds (`scripts/deploy.ps1`). Nothing on GitHub can reach into the computer.
 
@@ -15,6 +16,14 @@ scripts/new-idea.sh my-idea
 ```
 
 Edit `apps/my-idea/app/`, commit, and push to `main`. It is live within about two minutes.
+
+**Every new site must add itself to the landing page in the same PR.** Add one entry to the `SITES` list at the top of the script in `proxy/landing/index.html` (newest first):
+
+```js
+{ slug: "my-idea", emoji: "🎉", name: "My Idea", blurb: "One short, fun sentence about it." },
+```
+
+`slug` is the subdomain. Test sites like `hello` stay off the list.
 
 ## One-time setup
 

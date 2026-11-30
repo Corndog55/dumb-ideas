@@ -3,9 +3,11 @@
 	auto_https off
 }
 
-# Root domain landing page.
+# Root domain landing page: a static page listing every idea (proxy/landing/index.html).
 http://{$DOMAIN} {
-	respond "Nothing to see here." 200
+	header Cache-Control "no-cache"
+	root * /srv/landing
+	file_server
 }
 
 # Each idea ships its own site block in apps/<name>/Caddyfile.
