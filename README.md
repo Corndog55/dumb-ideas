@@ -9,6 +9,7 @@ One-off ideas, each served from one Windows computer at `https://<name>.almostce
 - `proxy/landing/index.html` is the landing page at `https://almostcertian.com`. Caddy serves it as a static file.
 - `proxy/` runs Cloudflare Tunnel and Caddy in Docker. The tunnel brings traffic in with no open ports on the home network. Cloudflare handles HTTPS. Caddy routes each subdomain to its app.
 - A scheduled task checks GitHub every minute. When `main` changes, it pulls and rebuilds (`scripts/deploy.ps1`). Nothing on GitHub can reach into the computer.
+- One app failing to build doesn't stop the others; it keeps its old container. A deploy with any error retries every 15 minutes until it works. A bad Caddyfile is caught before reload, so Caddy keeps the last good routes. Deleting an app's folder stops its container.
 
 ## New idea
 
@@ -51,4 +52,4 @@ Every push and PR runs `.github/workflows/check.yml`. It checks the app layout, 
 5. Run `powershell -ExecutionPolicy Bypass -File $HOME\dumb-ideas\scripts\deploy.ps1 -Force`.
 6. In Windows power settings, set sleep to Never. The computer must stay signed in for Docker Desktop to run.
 
-Secrets live only in `proxy/.env` on the computer. It is git-ignored. Deploy output goes to `deploy.log`.
+Secrets live only in `proxy/.env` on the computer. It is git-ignored. Deploy output goes to `deploy.log` (rolls over to `deploy.log.old` at 1 MB).
