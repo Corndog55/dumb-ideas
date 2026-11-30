@@ -17,6 +17,7 @@ const apps = readdirSync(join(root, "apps"), { withFileTypes: true })
 for (const name of apps) {
   const dir = `apps/${name}`;
   if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) errors.push(`${dir}: folder name must be lowercase letters, digits, dashes (it becomes the subdomain)`);
+  if (name === "www") errors.push(`${dir}: "www" is taken by the redirect to the bare domain in proxy/Caddyfile`);
   for (const f of ["docker-compose.yml", "Caddyfile", "app/Dockerfile"]) {
     if (!existsSync(join(root, dir, f))) errors.push(`${dir}: missing ${f}`);
   }
