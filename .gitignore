@@ -5,3 +5,4 @@ deploy.log
 deploy.log.old
 .deploy-ok
 .deploy-failed
+apps/workout/app/data/
