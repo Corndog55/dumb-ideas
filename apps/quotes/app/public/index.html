@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Almost Certian: The Museum of Misattributed Quotes</title>
+<meta name="description" content="Famous quotes hung under the wrong names. Reveal the truth behind each one.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,700;0,900;1,500;1,700&display=swap">
+<style>
+html{color-scheme:dark}
+:root{
+  color-scheme:dark;
+  --burg:#4a1220;
+  --burg-deep:#2f0a14;
+  --gold-hi:#fbe597;
+  --gold:#d4a237;
+  --gold-lo:#8a5d12;
+  --cream:#fbf2d9;
+  --ink:#2b1a14;
+  --serif:'Playfair Display',Georgia,'Times New Roman',serif;
+  --text:'Libre Baskerville',Georgia,'Times New Roman',serif;
+  --ui:'Fredoka','Trebuchet MS',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  color:var(--cream);
+  font-family:var(--text);
+  line-height:1.6;
+  background-color:var(--burg);
+  background-image:
+    radial-gradient(ellipse at 50% 0%,rgba(255,214,120,.2),transparent 55%),
+    radial-gradient(circle,rgba(255,255,255,.05) 0 3px,transparent 4px),
+    radial-gradient(circle,rgba(255,255,255,.035) 0 9px,transparent 10px),
+    linear-gradient(180deg,#5e1828,#3a0c18);
+  background-size:auto,48px 48px,48px 48px,auto;
+  background-position:0 0,0 0,24px 24px,0 0;
+  background-attachment:scroll;
+}
+.skip{position:absolute;left:-999px;top:8px;background:var(--cream);color:var(--ink);padding:.5em 1em;border-radius:6px;z-index:10}
+.skip:focus{left:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* buttons */
+.btn{
+  font-family:var(--ui);font-weight:600;font-size:1.05rem;line-height:1.1;
+  padding:.75em 1.35em;border-radius:999px;border:3px solid var(--ink);
+  background:linear-gradient(#ffe48a,#e0a93a);color:var(--ink);
+  box-shadow:0 4px 0 var(--ink);cursor:pointer;text-decoration:none;display:inline-block;
+  transition:transform .1s ease,box-shadow .1s ease;
+}
+.btn:hover{transform:translateY(-1px);box-shadow:0 5px 0 var(--ink)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn.alt{background:linear-gradient(#fff6dc,#e9d7a4)}
+.btn.red{background:linear-gradient(#ff9484,#d8423a);color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.3)}
+.btn.sm{font-size:.9rem;padding:.55em 1em;box-shadow:0 3px 0 var(--ink)}
+.btn.sm:hover{box-shadow:0 4px 0 var(--ink)}
+.btn.sm:active{box-shadow:0 1px 0 var(--ink)}
+.btn:focus-visible,.search:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.chip[aria-pressed="true"]{background:linear-gradient(#4a1220,#2f0a14);color:var(--gold-hi)}
+
+/* masthead */
+.masthead{text-align:center;padding:44px 0 10px}
+.sign{
+  display:inline-block;padding:16px 34px 12px;background:var(--burg-deep);border-radius:4px;
+  box-shadow:0 0 0 4px var(--gold),0 0 0 8px var(--burg-deep),0 0 0 11px var(--gold-hi),0 18px 30px rgba(0,0,0,.5);
+}
+.sign p{margin:0;font-family:var(--ui);font-weight:500;color:var(--gold-hi);font-size:1rem;letter-spacing:.04em}
+h1{
+  margin:2px 0 0;font-family:var(--serif);font-weight:900;line-height:1;
+  font-size:clamp(2.7rem,10vw,5.8rem);letter-spacing:.01em;
+  background:linear-gradient(180deg,#fff4bf 0%,#f0c24d 48%,#a8741b 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 0 rgba(0,0,0,.5));
+}
+.tagline{font-family:var(--serif);font-style:italic;font-weight:500;font-size:clamp(1.15rem,3.4vw,1.6rem);margin:26px 0 4px}
+.sub{margin:0 auto;max-width:34em;color:#e9d7b4}
+.nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:26px 0 8px}
+
+/* sections */
+section{padding:46px 0}
+h2{font-family:var(--serif);font-weight:700;font-size:clamp(1.7rem,5vw,2.5rem);text-align:center;margin:0 0 28px;color:var(--gold-hi)}
+.wrap{max-width:1000px;margin:0 auto;padding:0}
+
+/* frame and plaque */
+.frame{
+  margin:0;padding:16px;border-radius:8px;position:relative;
+  background:linear-gradient(135deg,#fbe597 0%,#d4a237 22%,#fff0b0 38%,#a8741b 55%,#e9c565 75%,#8a5d12 100%);
+  box-shadow:0 18px 36px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,255,255,.45),inset 0 0 0 5px rgba(90,55,5,.55);
+  transition:transform .25s ease;
+}
+.frame::after{
+  content:"";position:absolute;inset:3px;border-radius:6px;pointer-events:none;background-repeat:no-repeat;
+  background-image:
+    radial-gradient(circle at 9px 9px,#fff3b8 0 3px,#7a520f 4px 5px,transparent 6px),
+    radial-gradient(circle at calc(100% - 9px) 9px,#fff3b8 0 3px,#7a520f 4px 5px,transparent 6px),
+    radial-gradient(circle at 9px calc(100% - 9px),#fff3b8 0 3px,#7a520f 4px 5px,transparent 6px),
+    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),#fff3b8 0 3px,#7a520f 4px 5px,transparent 6px);
+}
+.mat{background:var(--cream);padding:12px;border-radius:3px;box-shadow:inset 0 0 0 3px #b88a2b,inset 0 3px 10px rgba(0,0,0,.25)}
+.art{aspect-ratio:220/260;border:3px solid var(--ink);border-radius:2px;overflow:hidden;background:#222}
+.art svg{display:block;width:100%;height:100%}
+.plaque{
+  position:relative;color:#33200a;text-shadow:0 1px 0 rgba(255,255,255,.5);
+  background:linear-gradient(180deg,#f3dc92,#cba043 55%,#e8c76f);
+  border:3px solid #6b4709;border-radius:6px;padding:22px 26px;
+  box-shadow:0 8px 0 rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.4);
+}
+.plaque::before,.plaque::after{
+  content:"";position:absolute;top:9px;width:9px;height:9px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff6d0,#8a5d12);box-shadow:0 1px 0 rgba(0,0,0,.4)
+}
+.plaque::before{left:10px}.plaque::after{right:10px}
+.exno{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 6px;font-family:var(--ui);font-weight:600;font-size:.95rem}
+.cat{font-weight:500;font-size:.8rem;background:#4a1220;color:var(--gold-hi);padding:.1em .75em;border-radius:999px;text-shadow:none}
+.quote{margin:.15em 0 .45em;font-family:var(--serif);font-style:italic;font-weight:700;line-height:1.2;font-size:clamp(1.55rem,4.2vw,2.35rem)}
+.attr{margin:0;font-size:.95rem}
+.attr strong{display:block;font-family:var(--serif);font-size:1.3em;line-height:1.25}
+.attr .role{display:block;font-style:italic;font-size:.92em;margin-top:.1em}
+.truth{
+  margin:18px 0 0;padding:12px 16px 14px;background:#fffaf0;color:#3a1a14;text-shadow:none;
+  border:3px dashed #8a1f2b;border-radius:6px;transform:rotate(-.8deg);
+}
+.truth[hidden]{display:none}
+.stamp{display:inline-block;font-family:var(--ui);font-weight:600;font-size:.85rem;color:#fff;background:#b3261e;padding:.15em .7em;border-radius:3px;transform:rotate(-3deg);margin-bottom:6px}
+.truth p{margin:.2em 0}
+.truth .lbl{display:block;font-family:var(--ui);font-weight:600;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:#8a1f2b;margin-bottom:.1em}
+.truth .src{font-weight:700;font-size:1.05em;margin:.4em 0 0}
+.truth .who{margin:.7em 0 0;padding-top:.6em;border-top:1px solid rgba(138,31,43,.3)}
+.truth .note{margin:.7em 0 0}
+
+/* machine */
+.machine{position:relative}
+.machine::before{
+  content:"";position:absolute;left:0;right:0;top:-30px;height:460px;pointer-events:none;
+  background:radial-gradient(ellipse at 28% 0%,rgba(255,236,176,.3),transparent 62%);
+}
+.stage{position:relative;display:grid;grid-template-columns:minmax(250px,370px) 1fr;gap:38px;align-items:center}
+.controls{position:relative;display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:34px}
+.swap{animation:pop .45s ease-out}
+@keyframes pop{
+  0%{transform:scale(.93) rotate(-2deg);opacity:.2}
+  60%{transform:scale(1.02) rotate(.7deg);opacity:1}
+  100%{transform:none}
+}
+.hint{text-align:center;margin:18px 0 0;font-size:.9rem;color:#d9c59c}
+
+/* gallery */
+.tools{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin-bottom:10px}
+.search{
+  font-family:var(--ui);font-weight:500;font-size:1rem;padding:.6em 1.1em;border-radius:999px;
+  border:3px solid var(--ink);background:#fff6dc;color:var(--ink);min-width:230px;box-shadow:0 3px 0 var(--ink)
+}
+.count{text-align:center;margin:0 0 30px;color:#d9c59c;font-size:.9rem}
+.grid{max-width:1200px;margin:0 auto;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:40px 28px}
+.card{display:flex;flex-direction:column;gap:20px}
+.card[hidden]{display:none}
+.card .frame{padding:11px}
+.card .mat{padding:9px}
+.card:hover .frame{transform:translateY(-4px) rotate(-.6deg)}
+.card .plaque{flex:1;display:flex;flex-direction:column;padding:20px 18px 16px}
+.card .quote{font-size:1.28rem}
+.card .attr strong{font-size:1.1em}
+.card .row{margin-top:auto;padding-top:14px;display:flex;flex-wrap:wrap;gap:10px}
+.card .truth{margin-top:14px;font-size:.9rem}
+.empty{grid-column:1/-1;text-align:center;padding:30px 0}
+
+/* about + footer */
+.about .plaque{max-width:760px;margin:0 auto}
+.about h3{font-family:var(--serif);font-size:1.25rem;margin:1.1em 0 .2em}
+.about h3:first-of-type{margin-top:.4em}
+.about p{margin:.2em 0}
+footer{border-top:3px dashed rgba(247,220,134,.4);margin-top:20px;padding:30px 0 46px;text-align:center;color:#d9c59c;font-size:.88rem}
+footer p{margin:.3em auto;max-width:44em}
+footer .domain{font-family:var(--serif);font-weight:700;font-size:1.2rem;color:var(--gold-hi)}
+
+@media (max-width:760px){
+  .stage{grid-template-columns:1fr;gap:30px;max-width:420px;margin:0 auto}
+  .plaque{padding:20px 18px}
+  .btn{font-size:1rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+.stage>*,.card,.plaque{min-width:0}
+.quote,.attr,.truth{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<a class="skip" href="#gallery">Skip to the gallery</a>
+
+<header class="masthead">
+  <div class="sign"><p>AlmostCertian.com</p></div>
+  <h1>Almost Certian</h1>
+  <p class="tagline">The Museum of Misattributed Quotes</p>
+  <p class="sub">Famous words hang here under the wrong names. Each plaque is confident. Each plaque is wrong.</p>
+  <nav class="nav" aria-label="Museum sections">
+    <a class="btn" href="#machine">Quote machine</a>
+    <a class="btn alt" href="#gallery">Full gallery</a>
+    <a class="btn alt" href="#about">About</a>
+  </nav>
+</header>
+
+<main>
+  <section id="machine" class="machine" aria-labelledby="machine-h">
+    <div class="wrap">
+      <h2 id="machine-h">The Quote Machine</h2>
+      <div class="stage">
+        <figure class="frame" id="mFrame"><div class="mat"><div class="art" id="mArt"></div></div></figure>
+        <div class="plaque" id="mBody" aria-live="polite"></div>
+      </div>
+      <div class="controls">
+        <button class="btn alt" id="bPrev" type="button">Back</button>
+        <button class="btn" id="bNext" type="button">Next exhibit</button>
+        <button class="btn red" id="bTruth" type="button" aria-expanded="false" aria-controls="mTruth">Reveal the truth</button>
+        <button class="btn alt" id="bCopy" type="button">Copy quote</button>
+      </div>
+      <p class="hint">Tip: the left and right arrow keys flip through exhibits.</p>
+      <noscript><p class="hint">The exhibits load with JavaScript. Turn it on to enter the museum.</p></noscript>
+    </div>
+  </section>
+
+  <section id="gallery" aria-labelledby="gallery-h">
+    <h2 id="gallery-h">The Full Gallery</h2>
+    <div class="tools" role="group" aria-label="Filter exhibits" id="chips"></div>
+    <div class="tools">
+      <label class="sr" for="q">Search the collection</label>
+      <input class="search" id="q" type="search" placeholder="Search quotes or names" autocomplete="off">
+    </div>
+    <p class="count" id="count" aria-live="polite"></p>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="about" class="about wrap" aria-labelledby="about-h">
+    <h2 id="about-h">About the Museum</h2>
+    <div class="plaque">
+      <h3>The policy</h3>
+      <p>Every quote here hangs under the wrong name. The curators are almost certian about that.</p>
+      <h3>How to visit</h3>
+      <p>Press Next exhibit for a random quote. Press Reveal the truth to see where the line really comes from. Use the gallery to browse everything.</p>
+      <h3>The fine print</h3>
+      <p>The portraits are original cartoons, not likenesses. Every real person in the gallery is credited with a line they did not say. The quotes are short lines used for parody. Sources are listed on a best-effort basis, and some famous lines have murky origins.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p class="domain">AlmostCertian.com</p>
+  <p>Not affiliated with any studio, network, estate, or museum.</p>
+  <p>Admission is free. Accuracy is not included.</p>
+</footer>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- svg helpers ---------- */
+var INK='#2b1a14', SW=3.5;
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function typo(s){return String(s).replace(/'/g,'’');}
+function shade(hex,a){
+  var n=parseInt(hex.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;
+  function f(c){return Math.max(0,Math.min(255,Math.round(a<0?c*(1+a):c+(255-c)*a)));}
+  return '#'+((1<<24)+(f(r)<<16)+(f(g)<<8)+f(b)).toString(16).slice(1);
+}
+function S(w){return 'stroke="'+INK+'" stroke-width="'+(w===undefined?SW:w)+'" stroke-linejoin="round" stroke-linecap="round"';}
+function path(d,f,w){return '<path d="'+d+'" fill="'+f+'" '+S(w)+'/>';}
+function line(d,w,c){return '<path d="'+d+'" fill="none" stroke="'+(c||INK)+'" stroke-width="'+(w||SW)+'" stroke-linecap="round" stroke-linejoin="round"/>';}
+function circ(x,y,r,f,w){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'" '+S(w)+'/>';}
+function ell(x,y,rx,ry,f,w,rot){return '<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+f+'" '+S(w)+(rot?' transform="rotate('+rot+' '+x+' '+y+')"':'')+'/>';}
+function rect(x,y,w,h,f,rx,sw){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(rx||0)+'" fill="'+f+'" '+S(sw)+'/>';}
+function noStroke(s){return s.replace(/ stroke="[^"]*"/g,' stroke="none"').replace(/ stroke-width="[^"]*"/g,'');}
+function blob(arr){var j=arr.join('');return j+noStroke(j);}
+
+var TOP={round:58,egg:52,square:62};
+var SHOULDERS='M22 262 C22 214 62 196 110 194 C158 196 198 214 198 262Z';
+
+/* ---------- portrait parts ---------- */
+function bgSVG(c,uid){
+  var r='',i,a1,a2;
+  for(i=0;i<12;i++){
+    a1=(i*30-7.5)*Math.PI/180;a2=(i*30+7.5)*Math.PI/180;
+    r+='<polygon points="110,140 '+(110+320*Math.cos(a1)).toFixed(1)+','+(140+320*Math.sin(a1)).toFixed(1)+' '+(110+320*Math.cos(a2)).toFixed(1)+','+(140+320*Math.sin(a2)).toFixed(1)+'"/>';
+  }
+  return '<defs><radialGradient id="vg'+uid+'" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient></defs>'+
+    '<rect width="220" height="260" fill="'+c+'"/><g fill="#fff" opacity=".13">'+r+'</g><rect width="220" height="260" fill="url(#vg'+uid+')"/>';
+}
+function headSVG(t,f){
+  if(t==='square') return '<rect x="58" y="62" width="104" height="104" rx="30" fill="'+f+'" '+S()+'/>';
+  if(t==='egg') return '<ellipse cx="110" cy="112" rx="49" ry="60" fill="'+f+'" '+S()+'/>';
+  return '<circle cx="110" cy="112" r="54" fill="'+f+'" '+S()+'/>';
+}
+function earsSVG(t,skin){
+  var d=shade(skin,-.18),pink='#f2a0a8';
+  switch(t){
+    case 'none': return '';
+    case 'cat': return path('M60 88 L56 38 L98 64Z',skin)+path('M160 88 L164 38 L122 64Z',skin)+path('M66 76 L64 52 L85 65Z',pink,0)+path('M154 76 L156 52 L135 65Z',pink,0);
+    case 'round': return circ(70,68,17,skin)+circ(150,68,17,skin)+circ(70,68,8,d,0)+circ(150,68,8,d,0);
+    case 'floppy': return ell(50,124,17,40,d,3.5,14)+ell(170,124,17,40,d,3.5,-14);
+    case 'cow': return path('M72 70 Q58 44 68 32 Q80 48 90 64Z','#efe4c8')+path('M148 70 Q162 44 152 32 Q140 48 130 64Z','#efe4c8')+
+      ell(46,96,22,11,skin,3.5,-20)+ell(174,96,22,11,skin,3.5,20)+ell(44,97,11,5,pink,0,-20)+ell(176,97,11,5,pink,0,20)+ell(40,93,9,6,'#2b2b2b',0,-20);
+    case 'stalks': return line('M88 66 Q80 36 78 24',5)+line('M132 66 Q140 36 142 24',5)+circ(78,22,10,'#fff')+circ(142,22,10,'#fff')+circ(78,23,4.5,INK,0)+circ(142,23,4.5,INK,0);
+    default: return ell(54,114,9,15,d)+ell(166,114,9,15,d);
+  }
+}
+function hairBack(h){
+  if(!h) return '';
+  var c=h.c,i,a=[];
+  if(h.t==='wild'){
+    [[56,100,15],[52,76,16],[62,56,17],[82,44,18],[110,38,18],[138,44,18],[158,56,17],[168,76,16],[164,100,15]].forEach(function(p){a.push(circ(p[0],p[1],p[2],c));});
+    return blob(a);
+  }
+  if(h.t==='sides') return ell(58,104,13,22,c)+ell(162,104,13,22,c);
+  if(h.t==='bun') return circ(110,44,17,c);
+  if(h.t==='wig'){
+    [[52,110,14],[56,130,13],[168,110,14],[164,130,13]].forEach(function(p){a.push(circ(p[0],p[1],p[2],c));});
+    return blob(a);
+  }
+  return '';
+}
+function hairFront(h){
+  if(!h) return '';
+  var c=h.c,a=[];
+  switch(h.t){
+    case 'tuft': return line('M102 62 Q98 36 118 42 Q130 48 120 58',7,c);
+    case 'side': return path('M56 104 Q52 54 110 54 Q168 54 164 104 Q154 78 128 76 Q92 70 56 104Z',c);
+    case 'bun': return path('M56 104 Q52 54 110 54 Q168 54 164 104 Q154 78 128 76 Q92 70 56 104Z',c);
+    case 'comb': return line('M72 74 Q110 56 148 74',2.5,c)+line('M70 84 Q110 64 150 84',2.5,c)+line('M76 66 Q110 50 144 66',2.5,c);
+    case 'wild':
+      [[78,64,14],[98,56,15],[122,56,15],[142,64,14]].forEach(function(p){a.push(circ(p[0],p[1],p[2],c));});
+      return blob(a);
+    case 'wig':
+      [[70,76,14],[86,62,14],[104,56,14],[122,56,14],[140,62,14],[154,76,14],[60,104,12],[60,124,11],[160,104,12],[160,124,11]].forEach(function(p){a.push(circ(p[0],p[1],p[2],c));});
+      return blob(a);
+    case 'crest': return path('M94 62 Q80 22 98 10 Q108 34 110 60Z',c)+path('M108 60 Q104 14 124 6 Q130 34 124 60Z',shade(c,.25))+path('M122 62 Q130 26 150 20 Q148 44 136 62Z',shade(c,-.15));
+    case 'spiky': return path('M58 92 L60 54 L80 72 L88 42 L104 66 L116 38 L128 66 L144 42 L150 72 L166 54 L162 94 Q110 66 58 92Z',c);
+    default: return '';
+  }
+}
+function eyeWide(x,y,dx,dy){return circ(x,y,11,'#fff',3)+circ(x+dx,y+dy,5,INK,0)+circ(x+dx+1.8,y+dy-2,1.7,'#fff',0);}
+function eyeSleepy(x,y,skin){return circ(x,y,11,'#fff',3)+circ(x,y+3,5,INK,0)+'<path d="M'+(x-11)+' '+y+' A11 11 0 0 1 '+(x+11)+' '+y+' Z" fill="'+skin+'" '+S(0)+'/>'+line('M'+(x-11)+' '+y+' L'+(x+11)+' '+y,3.5);}
+function eyeClosed(x,y,up){return line('M'+(x-10)+' '+y+' Q'+x+' '+(y+(up?-9:9))+' '+(x+10)+' '+y,3.5);}
+function eyeDizzy(x,y){return circ(x,y,11,'#fff',3)+'<circle cx="'+x+'" cy="'+y+'" r="7" fill="none" stroke="'+INK+'" stroke-width="2"/>'+circ(x,y,3,INK,0);}
+function eyesSVG(t,skin){
+  var L=88,R=132,Y=104;
+  switch(t){
+    case 'none': return '';
+    case 'wide': return eyeWide(L,Y,0,0)+eyeWide(R,Y,0,0);
+    case 'side': return eyeWide(L,Y,5,0)+eyeWide(R,Y,5,0);
+    case 'sleepy': return eyeSleepy(L,Y,skin)+eyeSleepy(R,Y,skin);
+    case 'tired': return ell(L,Y+14,12,4,'rgba(90,50,120,.3)',0)+ell(R,Y+14,12,4,'rgba(90,50,120,.3)',0)+eyeSleepy(L,Y,skin)+eyeSleepy(R,Y,skin);
+    case 'closed': return eyeClosed(L,Y,false)+eyeClosed(R,Y,false);
+    case 'dizzy': return eyeDizzy(L,Y)+eyeDizzy(R,Y);
+    case 'wink': return eyeWide(L,Y,0,0)+eyeClosed(R,Y,true);
+    default: return circ(L,Y,5.5,INK,0)+circ(R,Y,5.5,INK,0)+circ(L+1.8,Y-2,1.7,'#fff',0)+circ(R+1.8,Y-2,1.7,'#fff',0);
+  }
+}
+function browsSVG(t,c){
+  switch(t){
+    case 'none': return '';
+    case 'angry': return line('M74 82 L100 93',5,c)+line('M146 82 L120 93',5,c);
+    case 'worried': return line('M74 94 L100 84',5,c)+line('M146 94 L120 84',5,c);
+    case 'raised': return line('M76 90 Q88 84 100 90',5,c)+line('M120 82 Q132 72 144 82',5,c);
+    default: return line('M76 90 Q88 84 100 90',5,c)+line('M120 90 Q132 84 144 90',5,c);
+  }
+}
+function noseSVG(t,skin){
+  switch(t){
+    case 'none': return '';
+    case 'dog': return ell(110,124,12,8,'#2b2b2b',3)+ell(106,121,3.5,2,'#8a8a8a',0);
+    case 'tri': return path('M102 117 L118 117 L110 127Z','#f08a9a',3);
+    case 'muzzle': return ell(110,136,34,22,'#f6b3b8',3.5)+ell(100,134,4,6,'#c97a85',0)+ell(120,134,4,6,'#c97a85',0);
+    case 'button': return circ(110,121,6,shade(skin,-.25),2.5);
+    default: return ell(110,121,6.5,5.5,shade(skin,-.1),2.5);
+  }
+}
+function mouthSVG(t,uid,beak){
+  var red='#7a1f2b';
+  switch(t){
+    case 'grin': return '<defs><clipPath id="mc'+uid+'"><path d="M88 132 Q110 140 132 132 Q130 164 110 166 Q90 164 88 132Z"/></clipPath></defs>'+
+      '<path d="M88 132 Q110 140 132 132 Q130 164 110 166 Q90 164 88 132Z" fill="'+red+'"/><g clip-path="url(#mc'+uid+')">'+rect(84,130,52,10,'#fff',0,0)+ell(110,162,15,9,'#e8657a',0)+'</g>'+
+      '<path d="M88 132 Q110 140 132 132 Q130 164 110 166 Q90 164 88 132Z" fill="none" '+S()+'/>';
+    case 'shout': return '<defs><clipPath id="mc'+uid+'"><path d="M90 134 Q110 128 130 134 Q134 170 110 172 Q86 170 90 134Z"/></clipPath></defs>'+
+      '<path d="M90 134 Q110 128 130 134 Q134 170 110 172 Q86 170 90 134Z" fill="'+red+'"/><g clip-path="url(#mc'+uid+')">'+rect(84,128,52,9,'#fff',0,0)+ell(110,168,16,10,'#e8657a',0)+'</g>'+
+      '<path d="M90 134 Q110 128 130 134 Q134 170 110 172 Q86 170 90 134Z" fill="none" '+S()+'/>';
+    case 'oh': return ell(110,146,9,12,red,3.5);
+    case 'flat': return line('M94 144 L126 144',4);
+    case 'smirk': return line('M94 144 Q112 146 128 132',4);
+    case 'frown': return line('M94 150 Q110 134 126 150',4);
+    case 'cat': return line('M98 140 Q104 148 110 140 Q116 148 122 140',3.5);
+    case 'teeth': return line('M96 138 Q110 146 124 138',4)+rect(103,141,8,13,'#fff',2,2.5)+rect(111,141,8,13,'#fff',2,2.5);
+    case 'bill': return ell(110,136,28,13,beak||'#ff9f1c',3.5)+line('M90 136 Q110 141 130 136',2.5);
+    case 'beak': return path('M94 120 Q110 110 126 120 Q126 148 110 160 Q94 148 94 120Z',beak||'#f2c14e',3.5)+line('M97 136 Q110 141 123 136',2.5);
+    default: return line('M92 136 Q110 156 128 136',4);
+  }
+}
+function mustacheSVG(t,c){
+  switch(t){
+    case 'walrus': return path('M110 130 Q94 120 76 140 Q96 144 110 138 Q124 144 144 140 Q126 120 110 130Z',c);
+    case 'tiny': return rect(101,129,18,7,c,3,2.5);
+    case 'curl': return line('M110 133 Q96 128 84 138 Q79 143 84 147 M110 133 Q124 128 136 138 Q141 143 136 147',5.5,c);
+    default: return '';
+  }
+}
+function beardSVG(c){return path('M58 118 Q58 192 110 200 Q162 192 162 118 Q148 152 110 156 Q72 152 58 118Z',c);}
+function hatSVG(h,dy){
+  if(!h) return '';
+  var c=h.c,c2=h.c2,s='',i,a,x,y;
+  switch(h.t){
+    case 'tophat': s=ell(110,62,54,10,c)+rect(72,8,76,56,c,5)+rect(72,44,76,12,c2,0,2.5); break;
+    case 'nightcap': s='<path d="M138 38 Q188 30 186 90" fill="none" stroke="'+INK+'" stroke-width="22" stroke-linecap="round"/><path d="M138 38 Q188 30 186 90" fill="none" stroke="'+c+'" stroke-width="15" stroke-linecap="round"/>'+path('M56 76 Q58 28 112 28 Q154 28 164 76 Q110 62 56 76Z',c)+line('M58 74 Q110 60 162 74',9,c2)+circ(186,92,11,'#fff'); break;
+    case 'bicorne': s=path('M16 80 Q46 28 110 36 Q174 28 204 80 Q160 62 110 68 Q60 62 16 80Z',c)+line('M24 78 Q60 62 110 68 Q160 62 196 78',4,c2)+circ(110,54,8,c2,2.5); break;
+    case 'beret': s='<g transform="rotate(-10 110 58)">'+ell(112,56,52,19,c)+circ(116,38,5,c)+'</g>'; break;
+    case 'greenhood': s=path('M138 28 Q178 -6 194 10 Q172 22 148 40Z','#d8332f')+path('M56 80 Q60 30 140 22 Q130 52 164 80 Q110 62 56 80Z',c)+line('M60 78 Q110 62 160 78',6,c2); break;
+    case 'hardhat': s=path('M58 78 Q60 22 110 20 Q160 22 162 78Z',c)+rect(102,20,16,56,shade(c,.2),3,2.5)+rect(46,70,128,14,c,7); break;
+    case 'chef': s=blob([circ(84,36,22,'#fff'),circ(110,26,26,'#fff'),circ(138,36,22,'#fff'),rect(76,44,68,28,'#fff',4)]); break;
+    case 'sailor': s=path('M60 74 Q62 26 110 26 Q158 26 160 74Z','#fff')+rect(58,60,104,16,c,3)+path('M66 74 Q110 96 154 74 L152 82 Q110 94 68 82Z','#1d1d22')+circ(110,54,7,'#f2c14e',2.5); break;
+    case 'laurel':
+      for(i=0;i<10;i++){a=195+i*16.7;x=110+58*Math.cos(a*Math.PI/180);y=112+58*Math.sin(a*Math.PI/180);s+=ell(x.toFixed(1),y.toFixed(1),11,5.5,'#4a8b3a',2.5,(a+90).toFixed(0));}
+      break;
+    case 'shell': s=circ(110,48,30,c)+line('M104 48 a6 6 0 1 1 6 6 a12 12 0 1 1 -12 -12 a20 20 0 1 1 20 20',3,c2); break;
+    case 'flatcap': s=path('M60 72 Q68 30 118 34 Q162 38 162 72Z',c)+ell(150,74,32,8,shade(c,-.2),3)+circ(114,34,4,shade(c,-.2),2); break;
+    case 'boater': s=rect(76,26,68,40,'#e8cf8a',4)+ell(110,66,60,11,'#e8cf8a')+rect(76,46,68,10,'#d8332f',0,2.5); break;
+    case 'beanie': s=path('M56 82 Q56 18 110 18 Q164 18 164 82Z',c)+rect(52,62,116,22,c2,8)+circ(110,16,11,'#fff'); break;
+    case 'nursecap': s=path('M72 72 Q70 36 110 36 Q150 36 148 72Z','#fff')+rect(106,44,8,22,'#d8332f',0,2)+rect(99,51,22,8,'#d8332f',0,2); break;
+    case 'headband': s=path('M58 82 Q110 66 162 82 L162 94 Q110 78 58 94Z',c); break;
+    case 'sunvisor': s=path('M54 82 Q110 56 166 82 Q110 108 54 82Z',c)+line('M58 80 Q110 64 162 80',7,shade(c,-.25)); break;
+    case 'crown': s=path('M64 68 L64 28 L86 46 L110 20 L134 46 L156 28 L156 68Z',c)+rect(62,60,96,12,c2,3,2.5)+circ(110,66,4.5,'#d8332f',2)+circ(80,66,3.5,'#4a7fd1',2)+circ(140,66,3.5,'#4a7fd1',2); break;
+    case 'helmet': s=path('M58 78 Q58 26 110 24 Q162 26 162 78Z',c)+rect(52,68,116,12,c2,5)+path('M103 26 L110 4 L117 26Z',c2)+circ(76,74,3,'#fff',1.5)+circ(110,74,3,'#fff',1.5)+circ(144,74,3,'#fff',1.5); break;
+    case 'nemes': s=path('M52 82 Q52 24 110 22 Q168 24 168 82 L178 156 L150 154 L146 96 Q110 76 74 96 L70 154 L42 156Z',c)+line('M62 70 Q110 52 158 70',3,c2)+line('M58 88 Q110 70 162 88',3,c2)+line('M52 110 L48 150 M168 110 L172 150',3,c2)+circ(110,32,7,c2,2.5); break;
+    case 'turban': s=path('M56 84 Q54 30 110 28 Q166 30 164 84 Q110 66 56 84Z',c)+line('M64 66 Q110 40 156 66',4,c2)+line('M60 78 Q110 52 160 78',4,c2)+circ(110,52,7,'#d8332f',2.5); break;
+    case 'furhat': s=blob([circ(76,50,20,c),circ(98,38,22,c),circ(124,38,22,c),circ(146,50,20,c),circ(110,58,26,c)])+rect(60,62,100,16,c2,7); break;
+    case 'tricorn': s=path('M70 66 Q70 28 110 28 Q150 28 150 66Z',c)+path('M24 76 Q60 58 110 62 Q160 58 196 76 Q150 90 110 72 Q70 90 24 76Z',c)+line('M32 76 Q70 66 110 70 Q150 66 188 76',3,c2); break;
+    case 'mobcap': s=blob([circ(62,86,9,'#fff'),circ(78,78,9,'#fff'),circ(94,74,9,'#fff'),circ(110,72,9,'#fff'),circ(126,74,9,'#fff'),circ(142,78,9,'#fff'),circ(158,86,9,'#fff'),path('M60 84 Q56 30 110 28 Q164 30 160 84 Q110 66 60 84Z','#fff')])+line('M70 64 Q110 46 150 64',3.5,c); break;
+  }
+  return '<g transform="translate(0 '+dy+')">'+s+'</g>';
+}
+
+/* ---------- outfits ---------- */
+function neckline(skin){return path('M90 194 Q110 218 130 194Z',shade(skin,-.1));}
+function outfit(o,skin,uid){
+  var c=o.c,c2=o.c2,r={body:'',detail:'',front:'',noNeck:false},i,a;
+  switch(o.t){
+    case 'suit':
+      r.body=path(SHOULDERS,c);
+      r.detail=path('M90 194 L110 238 L130 194Z','#fff')+path('M90 194 L70 230 L98 246 L108 232Z',shade(c,.15))+path('M130 194 L150 230 L122 246 L112 232Z',shade(c,.15))+path('M105 204 L115 204 L119 240 L110 252 L101 240Z',c2||'#b3261e');
+      break;
+    case 'tux':
+      r.body=path(SHOULDERS,c);
+      r.detail=path('M90 194 L110 238 L130 194Z','#fff')+path('M94 198 L110 206 L94 216Z',c2)+path('M126 198 L110 206 L126 216Z',c2)+circ(110,206,4.5,c2,2.5);
+      break;
+    case 'apron':
+      r.body=path(SHOULDERS,c);
+      r.detail=neckline(skin)+path('M84 208 L136 208 L148 262 L72 262Z',c2)+line('M88 206 L96 194',4)+line('M132 206 L124 194',4);
+      break;
+    case 'overalls':
+      r.body=path(SHOULDERS,c2);
+      r.detail=neckline(skin)+path('M84 222 L136 222 L142 262 L78 262Z',c)+path('M84 222 L78 196 L96 194 L102 222Z',c)+path('M136 222 L142 196 L124 194 L118 222Z',c)+circ(90,227,3.5,'#e6c36a',2)+circ(130,227,3.5,'#e6c36a',2);
+      break;
+    case 'robe':
+      r.body=path(SHOULDERS,c);
+      r.detail=path('M90 194 Q110 214 130 194Z','#fff')+rect(100,200,9,32,'#fff',2,2.5)+rect(111,200,9,32,'#fff',2,2.5);
+      break;
+    case 'toga':
+      r.body=path(SHOULDERS,'#f8f4e8');
+      r.detail=neckline(skin)+path('M54 262 L152 198 L176 216 L98 262Z',c2)+circ(156,206,7,c2,2.5);
+      break;
+    case 'ruffle':
+      r.body=path(SHOULDERS,c);
+      r.detail=blob([circ(96,204,10,'#fff'),circ(110,210,11,'#fff'),circ(124,204,10,'#fff'),circ(102,220,9,'#fff'),circ(118,220,9,'#fff')]);
+      break;
+    case 'hivis':
+      r.body=path(SHOULDERS,'#8a8f99');
+      r.detail=neckline(skin)+path('M58 262 Q58 214 90 198 L100 262Z',c)+path('M162 262 Q162 214 130 198 L120 262Z',c)+rect(62,238,34,8,'#f4f1a0',2,2.5)+rect(124,238,34,8,'#f4f1a0',2,2.5);
+      break;
+    case 'bird':
+      r.body=path(SHOULDERS,c2);
+      r.detail=path('M60 200 Q110 176 160 200 L152 228 Q110 210 68 228Z',c)+line('M72 212 Q110 196 148 212',3,shade(c,.4));
+      break;
+    case 'striped':
+      r.body=path(SHOULDERS,'#f4f1e6')+'<defs><clipPath id="sc'+uid+'"><path d="'+SHOULDERS+'"/></clipPath></defs><g clip-path="url(#sc'+uid+')">';
+      for(i=0;i<5;i++) r.body+='<rect x="0" y="'+(204+i*13)+'" width="220" height="6" fill="'+c+'"/>';
+      r.body+='</g><path d="'+SHOULDERS+'" fill="none" '+S()+'/>';
+      r.detail=neckline(skin);
+      break;
+    case 'box':
+      r.noNeck=true;
+      r.body=path('M20 170 L2 142 L58 152 L64 172Z','#b88a52')+path('M200 170 L218 142 L162 152 L156 172Z','#b88a52');
+      r.front=rect(14,160,192,110,'#c8a06a',4)+rect(92,160,36,46,'#ead6a4',0,2.5)+line('M26 190 H80 M140 190 H194 M26 214 H70',2,'#a47c46');
+      break;
+    case 'machine':
+      r.noNeck=true;
+      r.body=rect(8,176,204,94,c,6);
+      a=['#e8453c','#f2c14e','#58b368','#4a7fd1','#d98c8c','#f4f1e6'];
+      r.detail=rect(22,194,104,64,shade(c,-.3),4);
+      for(i=0;i<6;i++) r.detail+=rect(28+(i%3)*32,200+Math.floor(i/3)*28,26,22,a[i],3,2.5);
+      r.detail+=rect(142,196,50,14,'#1d1d22',3)+rect(142,222,50,34,shade(c,-.3),4)+rect(150,230,34,18,'#1d1d22',3);
+      break;
+    default:
+      r.body=path(SHOULDERS,c);
+      r.detail=o.v?path('M92 194 L110 228 L128 194Z',shade(skin,-.1)):neckline(skin);
+      if(o.collar) r.detail+=path('M90 194 L106 220 L80 208Z','#fff')+path('M130 194 L114 220 L140 208Z','#fff');
+  }
+  return r;
+}
+
+/* ---------- props and extras ---------- */
+var PROPS={
+  dice:function(){return '<g transform="rotate(-12 154 224)">'+rect(138,208,32,32,'#fff',6)+circ(147,217,3,INK,0)+circ(161,231,3,INK,0)+circ(154,224,3,INK,0)+'</g><g transform="rotate(14 186 236)">'+rect(172,222,28,28,'#fff',5)+circ(180,230,2.8,INK,0)+circ(192,242,2.8,INK,0)+'</g>';},
+  tower:function(){return '<g transform="translate(-22 -4)"><path d="M176 262 L194 206 L212 262 M182 246 H206 M186 232 H202 M194 206 V190" fill="none" stroke="'+INK+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+line('M182 246 L202 232 M206 246 L186 232',2.5)+'</g>';},
+  pot:function(){return line('M122 244 H108 M194 244 H208',5,'#4b5563')+path('M126 232 L190 232 L184 262 L132 262Z','#6b7280')+rect(122,224,72,9,'#4b5563',4)+circ(158,220,5,'#4b5563',2.5);},
+  hammer:function(){return '<g transform="translate(170 208) rotate(28)">'+rect(-4,-6,8,54,'#a56a36',3)+rect(-20,-20,40,18,'#9aa3ad',4)+'</g>';},
+  sheet:function(){return rect(132,198,66,50,'#fff',4)+line('M132 214 H198 M132 230 H198 M154 198 V248 M176 198 V248',2,'#8aa0b4')+rect(137,236,11,9,'#5aa469',1,1.5)+rect(158,226,11,19,'#5aa469',1,1.5);},
+  mug:function(){return rect(150,206,38,40,'#fff',8)+ell(169,208,17,5,'#6b3f22',2)+'<path d="M188 216 Q206 218 204 232 Q202 244 188 240" fill="none" stroke="'+INK+'" stroke-width="3.5" stroke-linecap="round"/>'+line('M160 198 Q156 188 162 180',3,'#fffc')+line('M172 198 Q168 188 174 180',3,'#fffc');},
+  key:function(){return '<g transform="translate(168 204) rotate(25)">'+circ(0,0,15,'#f2c14e')+circ(0,0,5,'#6b4a0f',2.5)+rect(-5,12,10,42,'#f2c14e',2)+rect(5,38,12,6,'#f2c14e',2)+rect(5,28,9,6,'#f2c14e',2)+'</g>';},
+  nowifi:function(){return circ(170,216,30,'#fffbe9',3)+line('M146 210 Q170 188 194 210',5)+line('M154 220 Q170 206 186 220',5)+circ(170,230,4,INK,0)+line('M180 198 L198 216 M198 198 L180 216',5,'#d63a3a');},
+  door:function(){return path('M140 262 V206 Q140 190 164 190 Q188 190 188 206 V262Z','#9c6234')+line('M150 262 V212 Q150 202 164 202 Q178 202 178 212 V262',2,'#6b3f1a')+circ(178,234,4.5,'#f2c14e',2);},
+  acorn:function(){return '<g transform="translate(42 226)">'+ell(0,8,16,20,'#c58a48')+path('M-19 -2 Q0 -24 19 -2 Q0 4 -19 -2Z','#7a4a22')+line('M0 -20 L3 -30',3.5)+'</g>';},
+  gloves:function(){return circ(34,234,25,'#d8332f')+circ(56,212,10,'#d8332f')+circ(186,234,25,'#d8332f')+circ(164,212,10,'#d8332f')+line('M24 226 Q30 220 40 222',3,'#fff8')+line('M196 226 Q190 220 180 222',3,'#fff8');}
+};
+
+function portrait(L,uid,label){
+  var skin=L.skin,head=L.head||'round',ex=L.extras||[];
+  function has(x){return ex.indexOf(x)>-1;}
+  var fc=L.fc||'#3a2a20',bc=L.bc||(L.hair&&L.hair.c)||shade(skin,-.55);
+  var dy=TOP[head]-58;
+  var o=outfit(L.outfit||{t:'plain',c:'#5b7fc7'},skin,uid);
+  var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 260" role="img" aria-label="'+esc(label)+'" preserveAspectRatio="xMidYMid slice">';
+  s+=bgSVG(L.bg||'#efe3c2',uid);
+  if(has('tail')) s+=path('M164 160 Q216 130 198 62 Q176 40 168 84 Q192 104 158 136Z',shade(skin,-.15));
+  s+=earsSVG(L.ears||'human',skin);
+  s+=hairBack(L.hair);
+  s+=o.body;
+  if(!o.noNeck) s+=rect(94,148,32,52,shade(skin,-.1));
+  s+=o.detail;
+  s+=headSVG(head,skin);
+  s+=hairFront(L.hair);
+  if(has('blush')) s+=ell(76,128,11,7,'rgba(255,80,100,.35)',0)+ell(144,128,11,7,'rgba(255,80,100,.35)',0);
+  if(has('beard')) s+=beardSVG(fc);
+  s+=noseSVG(L.nose||'oval',skin);
+  s+=mouthSVG(L.mouth||'smile',uid,L.beak);
+  if(L.mustache) s+=mustacheSVG(L.mustache,fc);
+  if(has('goatee')) s+=path('M98 150 Q110 182 122 150Z',fc);
+  s+=eyesSVG(L.eyes||'dots',skin);
+  s+=browsSVG(L.brows||'normal',bc);
+  if(has('freckles')) s+=circ(98,126,1.6,INK,0)+circ(106,130,1.6,INK,0)+circ(122,130,1.6,INK,0)+circ(130,126,1.6,INK,0);
+  if(has('whiskers')) s+=line('M64 124 L34 116 M64 132 L32 134 M64 140 L36 152 M156 124 L186 116 M156 132 L188 134 M156 140 L184 152',2.5);
+  if(has('glasses')) s+=circ(88,104,15,'rgba(255,255,255,.28)',3)+circ(132,104,15,'rgba(255,255,255,.28)',3)+line('M103 102 Q110 98 117 102',3)+line('M73 102 L58 98 M147 102 L162 98',3);
+  if(has('monocle')) s+='<circle cx="132" cy="104" r="17" fill="rgba(255,255,255,.28)" stroke="#c8962e" stroke-width="3.5"/>'+line('M146 114 Q170 142 150 192',2,'#c8962e');
+  if(has('sunglasses')) s+=rect(68,92,38,22,'#1a1a1a',9,3)+rect(114,92,38,22,'#1a1a1a',9,3)+line('M106 100 L114 100',3)+line('M76 98 L86 98 M122 98 L132 98',2.5,'#fff9');
+  if(has('mask')) s+=path('M64 124 Q110 112 156 124 Q156 172 110 178 Q64 172 64 124Z','#bfe6f2')+line('M74 140 Q110 148 146 140 M76 154 Q110 162 144 154',2,'#7bb4c8')+line('M64 124 L56 112 M156 124 L164 112',2.5);
+  if(has('bandage')) s+='<g transform="rotate(-30 80 130)">'+rect(66,123,28,12,'#f3d3a5',3,2.5)+circ(76,129,1.3,INK,0)+circ(84,129,1.3,INK,0)+'</g>';
+  if(has('sweat')) s+=path('M158 76 Q149 96 158 100 Q167 96 158 76Z','#8fd6ff',2.5)+path('M60 84 Q53 100 60 103 Q67 100 60 84Z','#8fd6ff',2.5);
+  s+=o.front;
+  s+=hatSVG(L.hat,dy);
+  if(has('headset')) s+=line('M54 110 Q54 36 110 36 Q166 36 166 110',8,'#2f2f33')+rect(42,96,22,36,'#2f2f33',9,2.5)+rect(156,96,22,36,'#2f2f33',9,2.5)+line('M52 132 Q52 164 88 156',5,'#2f2f33')+circ(92,155,7,'#2f2f33',2.5);
+  if(has('goggles')) s+=line('M54 80 Q110 64 166 80',9,'#3a3a3a')+circ(88,78,15,'#8fd6ff')+circ(132,78,15,'#8fd6ff')+line('M80 72 L90 70 M124 72 L134 70',3,'#fff');
+  if(has('headmirror')) s+=line('M56 78 Q110 62 164 78',8,'#d9d9d9')+circ(110,66,16,'#eaf4f8')+circ(110,66,4,INK,0);
+  if(has('pen')) s+='<g transform="rotate(22 164 98)">'+rect(160,84,8,38,'#ffd23f',2,2.5)+path('M160 122 L168 122 L164 132Z','#f3c9a1',2)+'</g>';
+  if(has('zzz')) s+='<g font-family="Arial Black,Impact,sans-serif" font-weight="900" fill="#fff" stroke="'+INK+'" stroke-width="3" paint-order="stroke"><text x="154" y="62" font-size="26">Z</text><text x="180" y="38" font-size="18">z</text></g>';
+  if(has('bubble')) s+=circ(110,112,68,'rgba(190,230,255,.22)',4.5)+ell(110,178,54,11,'#e8e8e8')+line('M70 70 Q80 54 98 50',4,'rgba(255,255,255,.7)');
+  if(L.prop && PROPS[L.prop]) s+=PROPS[L.prop]();
+  return s+'</svg>';
+}
+
+/* ---------- the collection ---------- */
+function O(t,c,c2,extra){var r={t:t,c:c,c2:c2};if(extra){for(var k in extra) r[k]=extra[k];}return r;}
+var D=[
+/* movies */
+{c:'movies',q:"Houston, we have a problem.",a:'Christopher Columbus',w:"Christopher Columbus. 1451 to 1506. Italian-born navigator who sailed for Spain and reached the Americas in 1492.",t:'Apollo 13 (1995)',n:"The real radio call was closer to \"we've had a problem.\" The film tightened it.",
+ look:{skin:'#e0aa7d',bg:'#2f6f73',hat:{t:'bicorne',c:'#7b2d26',c2:'#e8c56a'},mustache:'walrus',fc:'#4a2f1d',eyes:'wide',brows:'worried',mouth:'frown',extras:['sweat'],outfit:O('ruffle','#7b2d26')}},
+{c:'tech',q:"You miss 100% of the shots you don't take.",a:'A. Burr',w:"Aaron Burr. 1756 to 1836. American politician and Vice President; he killed Alexander Hamilton in a duel in 1804.",t:'Wayne Gretzky',n:"Aaron Burr did take one famous shot, in 1804. It did not help his career.",
+ look:{skin:'#f0c7a0',head:'egg',bg:'#3d4f7a',hair:{t:'wig',c:'#f1ede4'},eyes:'side',brows:'raised',mouth:'smirk',outfit:O('ruffle','#2d2a3a')}},
+{c:'movies',q:"I'll be back.",a:'Rip Van Winkle',wl:"About the character credited",w:"Rip Van Winkle. A character in Washington Irving's 1819 short story, who sleeps for about twenty years in the Catskill Mountains.",t:'The Terminator (1984)',n:"Rip did come back, after about twenty years.",
+ look:{skin:'#f1cba5',bg:'#d8a93b',hat:{t:'nightcap',c:'#7ea6d9',c2:'#fff'},extras:['beard'],fc:'#f2f2f2',eyes:'sleepy',mouth:'smile',outfit:O('plain','#8a6a4a')}},
+{c:'movies',q:"Here's looking at you, kid.",a:"Ray Charles",r:"Singer and Pianist",w:"Ray Charles. 1930 to 2004. American singer and pianist who blended gospel, blues, and country; blind from childhood.",t:'Casablanca (1942)',n:"He heard you the first time.",
+ look:{skin:'#9a6a47',bg:'#3d4f7a',hair:{t:'side',c:'#1d1d1d'},extras:['sunglasses'],eyes:'dots',mouth:'grin',outfit:O('suit','#2b2b33','#f4f4f4')}},
+{c:'movies',q:"Show me the money!",a:'Robin Hood',wl:"About the character credited",w:"Robin Hood. A legendary outlaw of English folklore, known from medieval ballads, who robbed the rich to help the poor.",t:'Jerry Maguire (1996)',n:"He was better known for redistributing it.",
+ look:{skin:'#f1c7a0',bg:'#7d8f4c',hat:{t:'greenhood',c:'#3d8b4a',c2:'#e8c56a'},extras:['goatee'],fc:'#8a5a2b',eyes:'side',brows:'raised',mouth:'grin',outfit:O('plain','#4e7a3a',null,{collar:true})}},
+{c:'movies',q:"May the Force be with you.",a:"Isaac Newton",r:"Mathematician and Physicist",w:"Isaac Newton. 1643 to 1727. English mathematician and physicist who formulated the laws of motion and gravity.",t:'Star Wars (1977)',n:"Newton wrote the laws of motion; the Force was someone else's department.",
+ look:{skin:'#f0c7a0',bg:'#2f2a4a',hair:{t:'wig',c:'#d8d8d8'},eyes:'wide',mouth:'smile',outfit:O('ruffle','#3d4f7a')}},
+{c:'movies',q:"You can't handle the truth!",a:"Donald Trump",r:"Businessman and Politician",w:"Donald Trump. Born 1946. American businessman who served as the 45th and 47th President of the United States.",t:'A Few Good Men (1992)',n:"A courtroom line, now credited to a man who has spent time in a few.",
+ look:{skin:'#f0b58a',bg:'#3d4f7a',hair:{t:'side',c:'#5a3b24'},eyes:'dots',mouth:'smile',outfit:O('suit','#3a3a44','#2f6f73')}},
+{c:'movies',q:"There's no place like home.",a:"Bob Vila",r:"Home Improvement Host",w:"Bob Vila. Born 1946. American home-improvement television host, known for This Old House and Home Again.",t:'The Wizard of Oz (1939)',n:"Vila knows a thing or two about homes.",
+ look:{skin:'#f0c7a0',bg:'#7d8f4c',hair:{t:'side',c:'#7a6a5a'},mustache:'walrus',fc:'#7a6a5a',eyes:'dots',mouth:'smile',outfit:O('plain','#3d6ea8',null,{collar:true})}},
+{c:'movies',q:"Life is like a box of chocolates.",a:"Willy Wonka",r:"Chocolatier",wl:"About the character credited",w:"Willy Wonka. An eccentric chocolatier in Roald Dahl's 1964 novel Charlie and the Chocolate Factory.",t:'Forrest Gump (1994)',n:"Wonka would know; he ran the factory.",
+ look:{skin:'#f1cba5',bg:'#7d8f4c',hair:{t:'side',c:'#5a3b24'},extras:['glasses'],eyes:'wink',mouth:'grin',outfit:O('plain','#4a8f5a',null,{collar:true})}},
+{c:'movies',q:"Elementary, my dear Watson.",a:'Albert Einstein',w:"Albert Einstein. 1879 to 1955. German-born physicist who developed the theory of relativity.",t:"Sherlock Holmes adaptations (the exact phrase is not in Conan Doyle's stories)",n:"Einstein wrote equations, not detective dialogue.",
+ look:{skin:'#f0c7a0',bg:'#3d4f7a',hair:{t:'wild',c:'#f1f1f1'},mustache:'walrus',fc:'#e8e8e8',eyes:'wide',brows:'raised',mouth:'smile',outfit:O('plain','#7a6a5a')}},
+{c:'movies',q:"To infinity and beyond!",a:"Georg Cantor",r:"Mathematician",w:"Georg Cantor. 1845 to 1918. German mathematician who founded set theory and showed that infinite sets come in different sizes.",t:'Toy Story (1995)',n:"Cantor proved some infinities are bigger than others.",
+ look:{skin:'#f0c7a0',bg:'#3d4f7a',hair:{t:'side',c:'#8a8a8a'},extras:['beard'],fc:'#8a8a8a',eyes:'dots',mouth:'smile',outfit:O('suit','#3a3a44','#f4f4f4')}},
+{c:'movies',q:"Why so serious?",a:"Thomas Holmes",r:"Embalmer",w:"Thomas Holmes. About 1817 to 1900. American physician and embalmer, often called the father of American embalming.",t:'The Dark Knight (2008)',n:"Holmes helped popularize embalming during the American Civil War.",
+ look:{skin:'#e9e1d4',head:'egg',bg:'#5d7a8a',hat:{t:'tophat',c:'#222',c2:'#444'},eyes:'dots',mouth:'grin',outfit:O('suit','#1d1d22','#6d4a7a')}},
+{c:'movies',q:"I'm the king of the world!",a:"Simba",r:"Young Lion",wl:"About the character credited",w:"Simba. A lion cub who becomes king in Disney's 1994 animated film The Lion King.",t:'Titanic (1997)',n:"Simba ruled a savanna, not the world.",
+ look:{skin:'#e0aa7d',bg:'#d8a93b',hair:{t:'side',c:'#2d2118'},eyes:'wide',mouth:'grin',outfit:O('plain','#3d6ea8',null,{collar:true})}},
+{c:'movies',q:"Nobody puts Baby in a corner.",a:"Benjamin Button",r:"Man Who Ages Backward",wl:"About the character credited",w:"Benjamin Button. The title character of F. Scott Fitzgerald's 1922 short story, who is born old and grows younger.",t:'Dirty Dancing (1987)',n:"Button aged backward, and nobody put him in a corner either.",
+ look:{skin:'#f0c7a0',bg:'#5d7a8a',hair:{t:'sides',c:'#e0e0e0'},eyes:'wide',brows:'raised',mouth:'smile',outfit:O('plain','#8a6a4a',null,{collar:true})}},
+{c:'movies',q:"You're gonna need a bigger boat.",a:"Captain Hook",r:"Pirate Captain",wl:"About the character credited",w:"Captain Hook. The pirate villain of J. M. Barrie's 1904 play Peter Pan.",t:'Jaws (1975)',n:"Hook had a boat; the crocodile was the problem.",
+ look:{skin:'#e8b98f',bg:'#2f6f73',hat:{t:'tricorn',c:'#2b2b33'},mustache:'curl',fc:'#2d2118',eyes:'side',brows:'angry',mouth:'grin',outfit:O('suit','#3d4f7a','#d8a93b')}},
+/* tv */
+{c:'tv',q:"Winter is coming.",a:'Punxsutawney Phil',wl:"About the animal credited",w:"Punxsutawney Phil. A groundhog in Punxsutawney, Pennsylvania, whose shadow is said to predict the length of winter every Groundhog Day (February 2).",t:'Game of Thrones (2011)',n:"Phil's actual specialty is six more weeks of it.",
+ look:{skin:'#9a6b45',bg:'#bcd3e0',ears:'round',hat:{t:'tophat',c:'#222',c2:'#8a1f2b'},eyes:'wide',brows:'worried',mouth:'teeth',outfit:O('tux','#2b2b33','#8a1f2b')}},
+{c:'tv',q:"How you doin'?",a:"Florence Nightingale",r:"Nurse",w:"Florence Nightingale. 1820 to 1910. English nurse who reformed hospital care and founded modern nursing.",t:'Friends (Joey Tribbiani)',n:"Nightingale did make rounds at night, lamp in hand.",
+ look:{skin:'#f6c9a1',bg:'#efe3c2',hat:{t:'nursecap'},eyes:'wink',mouth:'smile',outfit:O('plain','#4a4a55',null,{collar:true})}},
+{c:'tv',q:"I am the one who knocks.",a:'Woody Woodpecker',r:'Cartoon Woodpecker',wl:'About the character credited',w:"Woody Woodpecker. An animated cartoon character from the 1940s, known for his laugh and for pecking at things.",t:'Breaking Bad (2010)',n:"Knocking is a woodpecker's whole job.",
+ look:{skin:'#33363f',bg:'#7d8f4c',ears:'none',nose:'none',eyes:'side',mouth:'beak',beak:'#8a8f98',outfit:O('bird','#f4f1ea','#33363f')}},
+{c:'tv',q:"Bazinga!",a:"Ron Jeremy",r:"Actor",w:"Ron Jeremy. Born 1953. American actor known for adult films and nicknamed The Hedgehog.",t:'The Big Bang Theory (2007)',n:"A sitcom catchphrase, which is not his usual material.",
+ look:{skin:'#e8b98f',bg:'#6d4a7a',hair:{t:'side',c:'#2d2118'},mustache:'walrus',fc:'#2d2118',eyes:'wide',mouth:'grin',outfit:O('plain','#8a1f2b',null,{collar:true})}},
+{c:'tv',q:"Live long and prosper.",a:"Benjamin Franklin",r:"Printer and Statesman",w:"Benjamin Franklin. 1706 to 1790. American printer, inventor, and diplomat.",t:'Star Trek (Spock)',n:"Franklin left money in his will to grow for 200 years.",
+ look:{skin:'#f0c7a0',bg:'#d8a93b',hair:{t:'sides',c:'#e0e0e0'},extras:['glasses'],eyes:'dots',mouth:'smile',outfit:O('suit','#3d4f7a','#d8a93b')}},
+{c:'tv',q:"D'oh!",a:"Pillsbury Doughboy",r:"Baking Mascot",wl:"About the character credited",w:"Pillsbury Doughboy. An advertising mascot for Pillsbury dough products, introduced in 1965.",t:'The Simpsons (Homer Simpson)',n:"He is mostly known for giggling when poked.",
+ look:{skin:'#f6d3b8',bg:'#d98c8c',hat:{t:'flatcap',c:'#8a6a4a'},extras:['blush'],eyes:'dots',mouth:'grin',outfit:O('apron','#6aa88a','#f4f1e6')}},
+{c:'tv',q:"Yada yada yada.",a:"Yoda",r:"Jedi Master",wl:"About the character credited",w:"Yoda. A Jedi Master in the Star Wars films, first seen in The Empire Strikes Back (1980).",t:"Seinfeld ('The Yada Yada,' 1997)",n:"Close in sound, far in grammar.",
+ look:{skin:'#e8b98f',bg:'#6d4a7a',hair:{t:'bun',c:'#e0e0e0'},extras:['glasses'],eyes:'tired',mouth:'smile',outfit:O('plain','#7a4a8a',null,{collar:true})}},
+{c:'tv',q:"Make it so.",a:"Martin Wilkes Heron",r:"Inventor of Southern Comfort",w:"Martin Wilkes Heron. 1850 to 1920. Irish-born bartender who created Southern Comfort in New Orleans (1874, by company legend) and patented the formula in 1889.",t:'Star Trek: The Next Generation (Picard)',n:"Heron made the drinks; 'make it so' is a bartender's order.",
+ look:{skin:'#e8b98f',bg:'#c9673f',hair:{t:'side',c:'#5a3b24'},mustache:'curl',fc:'#5a3b24',eyes:'dots',mouth:'smile',outfit:O('apron','#f4f1e6','#2b1a14')}},
+{c:'tv',q:"Beam me up, Scotty.",a:"Karl Benz",r:"Automobile Pioneer",w:"Karl Benz. 1844 to 1929. German engineer who built one of the first practical automobiles.",t:'Star Trek (the exact line was never spoken in the original series)',n:"Benz built an early practical automobile, so this one is on him.",
+ look:{skin:'#e8b98f',bg:'#c9673f',hat:{t:'flatcap',c:'#3a3a44'},mustache:'walrus',fc:'#4a2f1d',extras:['goggles','sweat'],eyes:'tired',brows:'angry',mouth:'frown',outfit:O('plain','#6a7a8a')}},
+{c:'tv',q:"Did I do that?",a:"Alfred Nobel",r:"Chemist and Inventor of Dynamite",w:"Alfred Nobel. 1833 to 1896. Swedish chemist and engineer who invented dynamite and left his fortune to create the Nobel Prizes.",t:'Family Matters (Steve Urkel)',n:"Dynamite did cause a few did-I-do-that moments.",
+ look:{skin:'#f0c7a0',bg:'#5d7a8a',hair:{t:'side',c:'#8a8a8a'},extras:['beard'],fc:'#8a8a8a',eyes:'tired',mouth:'flat',outfit:O('suit','#2b2b33','#d8a93b')}},
+{c:'tv',q:"Cowabunga!",a:'A Surfing Cow',t:'Teenage Mutant Ninja Turtles (the word dates back to Howdy Doody)',n:"A cow gets partial credit for the first syllable.",
+ look:{skin:'#f5f1e8',bg:'#6fb7d9',ears:'cow',nose:'muzzle',extras:['sunglasses'],mouth:'smile',outfit:O('plain','#e8453c')}},
+{c:'tv',q:"The tribe has spoken.",a:"A Tribe Called Quest",r:"Hip-Hop Group",w:"A Tribe Called Quest. A hip-hop group formed in Queens, New York, in 1985.",t:'Survivor (host Jeff Probst)',n:"The group did have 'tribe' in the name, so the mix-up is understandable.",
+ look:{skin:'#9a6a47',bg:'#d8a93b',hair:{t:'sides',c:'#1d1d1d'},extras:['glasses'],eyes:'wink',mouth:'grin',outfit:O('plain','#4a8f5a',null,{collar:true})}},
+/* history */
+{c:'history',q:"Let them eat cake.",a:"Marie-Antoine Carême",r:"Pastry Chef",w:"Marie-Antoine Carême. 1784 to 1833. French chef known for elaborate pastry and early haute cuisine.",t:"Often credited to Marie Antoinette (no evidence she said it); a similar line appears in Rousseau's Confessions",n:"Carême built towering cakes for European royalty.",
+ look:{skin:'#f6c9a1',bg:'#2f6f73',hat:{t:'chef'},mustache:'walrus',fc:'#7a5a3a',extras:['blush'],eyes:'wide',mouth:'grin',outfit:O('apron','#f4f1e6','#d98c8c')}},
+{c:'history',q:"I came, I saw, I conquered.",a:"Pheidippides",r:"Messenger",w:"Pheidippides. Legendary Greek messenger of the 5th century BC; said to have run from Marathon to Athens.",t:"Julius Caesar (Latin: 'Veni, vidi, vici'), reported after the Battle of Zela, 47 BC",n:"By legend, he ran from Marathon to Athens with news of a battle.",
+ look:{skin:'#d9a073',bg:'#d8a93b',hair:{t:'side',c:'#2d2118'},hat:{t:'laurel'},extras:['sweat'],eyes:'tired',mouth:'grin',outfit:O('toga','#f8f4e8','#d8332f')}},
+{c:'history',q:"I think, therefore I am.",a:"Joseph Hansom",r:"Architect and Cab Inventor",w:"Joseph Hansom. 1803 to 1882. English architect who patented the hansom cab in 1834.",t:'René Descartes (1637 in French, 1644 in Latin)',n:"Hansom patented the cab that carried passengers around London.",
+ look:{skin:'#e8b98f',bg:'#3d4f7a',hat:{t:'tophat',c:'#2b2b33',c2:'#555b66'},mustache:'curl',fc:'#3a2a20',eyes:'dots',mouth:'smile',outfit:O('suit','#3a3a44','#d8a93b')}},
+{c:'history',q:"That's one small step for man, one giant leap for mankind.",a:'Sir Edmund Hillary',w:"Sir Edmund Hillary. 1919 to 2008. New Zealand mountaineer; with Tenzing Norgay, first to reach the summit of Everest in 1953.",t:'Neil Armstrong, July 20, 1969',n:"Hillary's steps were on Everest, not the Moon.",
+ look:{skin:'#f3c9a8',bg:'#bcd3e0',hat:{t:'beanie',c:'#3d6ea8',c2:'#f2c14e'},extras:['goggles','goatee','blush'],fc:'#cfe6f2',eyes:'dots',mouth:'smile',outfit:O('plain','#3d6ea8',null,{collar:true})}},
+{c:'history',q:"Ask not what your country can do for you.",a:"Guglielmo Marconi",r:"Radio Pioneer",w:"Guglielmo Marconi. 1874 to 1937. Italian inventor and radio pioneer; won the 1909 Nobel Prize in Physics.",t:'John F. Kennedy, inaugural address, 1961',n:"Marconi pioneered radio. The pledge drives came later.",
+ look:{skin:'#f0c7a0',bg:'#6d4a7a',hair:{t:'side',c:'#2d2118'},mustache:'tiny',fc:'#2d2118',eyes:'wide',mouth:'grin',outfit:O('suit','#3a3a44','#8a1f2b')}},
+{c:'history',q:"Tear down this wall!",a:"Merer",r:"Pyramid Crew Leader",w:"Merer. Lived about 2560 BC. Egyptian inspector under Pharaoh Khufu; his logbook was found in 2013 at Wadi al-Jarf.",t:'Ronald Reagan, Berlin, 1987',n:"His logbook, more than 4,500 years old, tracks stone shipments for the Great Pyramid.",
+ look:{skin:'#c98a58',bg:'#d8a93b',hair:{t:'side',c:'#1d1d1d'},hat:{t:'headband',c:'#f4f1e6'},extras:['sweat'],eyes:'tired',brows:'angry',mouth:'flat',outfit:O('toga','#f8f4e8','#a8403a')}},
+{c:'history',q:"The only thing we have to fear is fear itself.",a:"Pierre Fauchard",r:"Dentist",w:"Pierre Fauchard. 1678 to 1761. French physician often called the father of modern dentistry.",t:'Franklin D. Roosevelt, first inaugural address, 1933',n:"Fauchard wrote a landmark dentistry book in 1728.",
+ look:{skin:'#f0c7a0',bg:'#efe3c2',hair:{t:'wig',c:'#f4f1ea'},extras:['sweat'],eyes:'wide',brows:'worried',mouth:'frown',outfit:O('ruffle','#7a4a8a')}},
+{c:'history',q:"Float like a butterfly, sting like a bee.",a:'Emily Dickinson',w:"Emily Dickinson. 1830 to 1886. American poet who lived quietly in Amherst, Massachusetts.",t:"Muhammad Ali's boxing camp, 1960s",n:"Dickinson did write about bees, but not about boxing.",
+ look:{skin:'#f6d3b8',bg:'#efe3c2',hair:{t:'bun',c:'#4a3322'},eyes:'dots',brows:'angry',mouth:'smirk',outfit:O('robe','#3a3a44'),prop:'gloves'}},
+{c:'history',q:"Give me liberty, or give me death!",a:"Alexander Graham Bell",r:"Telephone Inventor",w:"Alexander Graham Bell. 1847 to 1922. Scottish-born inventor who patented the telephone in 1876.",t:'Patrick Henry, 1775 (the text was reconstructed decades later)',n:"Bell invented the telephone. The hold music is not his fault.",
+ look:{skin:'#f0c7a0',bg:'#6d4a7a',hair:{t:'sides',c:'#e0e0e0'},extras:['beard','sweat'],fc:'#e0e0e0',eyes:'tired',brows:'angry',mouth:'shout',outfit:O('suit','#3a3a44','#8a1f2b')}},
+{c:'history',q:"Et tu, Brute?",a:'A Dog Who Watched You Eat the Last Treat',t:'William Shakespeare, Julius Caesar (about 1599)',n:"Betrayal is a treat-based concept.",
+ look:{skin:'#e6b45c',bg:'#7d8f4c',ears:'floppy',nose:'dog',eyes:'wide',brows:'worried',mouth:'frown',outfit:O('plain','#a8403a')}},
+{c:'history',q:"Eureka!",a:"Linus Yale Jr.",r:"Lock Inventor",w:"Linus Yale Jr.. 1821 to 1868. American inventor and manufacturer who developed the modern pin tumbler lock.",t:'Archimedes, as told by the Roman writer Vitruvius',n:"Yale improved the pin tumbler lock in the 1860s.",
+ look:{skin:'#e8b98f',head:'egg',bg:'#3d4f7a',hair:{t:'side',c:'#4a3322'},mustache:'walrus',fc:'#4a3322',eyes:'wide',brows:'raised',mouth:'grin',outfit:O('suit','#4a3a2a','#d8a93b'),prop:'key'}},
+{c:'history',q:"The pen is mightier than the sword.",a:"Lewis Waterman",r:"Fountain Pen Inventor",w:"Lewis Waterman. 1837 to 1901. American insurance salesman turned inventor of a practical fountain pen.",t:'Edward Bulwer-Lytton, the play Richelieu (1839)',n:"Waterman patented a practical fountain pen in 1884.",
+ look:{skin:'#e8b98f',bg:'#efe3c2',hair:{t:'side',c:'#6a6a70'},extras:['glasses','pen'],mustache:'tiny',fc:'#6a6a70',eyes:'dots',mouth:'smile',outfit:O('suit','#6a4a2a','#d8a93b')}},
+{c:'history',q:"Rome wasn't built in a day.",a:"Antoni Gaudí",r:"Architect",w:"Antoni Gaudí. 1852 to 1926. Catalan architect who designed the Sagrada Família in Barcelona.",t:'Old proverb with medieval roots',n:"Work on his Sagrada Família began in 1882 and is still being finished.",
+ look:{skin:'#f0c7a0',bg:'#5d7a8a',hat:{t:'flatcap',c:'#4a4a55'},extras:['beard','sweat'],fc:'#a8532a',eyes:'wide',brows:'worried',mouth:'grin',outfit:O('plain','#6a5a4a',null,{collar:true})}},
+/* motivational and tech */
+{c:'tech',q:"Move fast and break things.",a:"Usain Bolt",r:"Sprinter",w:"Usain Bolt. Born 1986. Jamaican sprinter who holds the world records in the 100 m (9.58 s) and 200 m (19.19 s).",t:'An early Facebook slogan',n:"Moving fast was his job; breaking things was not.",
+ look:{skin:'#7a4a2f',bg:'#2f6f73',hair:{t:'side',c:'#1d1d1d'},eyes:'dots',mouth:'grin',outfit:O('plain','#e8c15a',null,{collar:true})}},
+{c:'tech',q:"Be the change you wish to see in the world.",a:"Mr. Potato Head",r:"Toy",wl:"About the character credited",w:"Mr. Potato Head. A Hasbro toy with swappable face parts, first sold in 1952.",t:'Commonly credited to Gandhi; no reliable source has been found',n:"Mr. Potato Head is made of changeable parts.",
+ look:{skin:'#d9a073',bg:'#7d8f4c',hair:{t:'side',c:'#3a2a20'},extras:['glasses'],eyes:'wide',mouth:'oh',outfit:O('plain','#e8863f',null,{collar:true})}},
+{c:'tech',q:"Fake it till you make it.",a:"Bess Houdini",r:"Magician's Assistant",w:"Bess Houdini. 1876 to 1943. American performer and wife of Harry Houdini; worked in his stage act.",t:'Self-help lore; the origin is unclear',n:"She worked on stage alongside Harry Houdini.",
+ look:{skin:'#f6c9a1',bg:'#3d4f7a',hair:{t:'bun',c:'#3a2a20'},extras:['blush'],eyes:'wink',mouth:'grin',outfit:O('plain','#6d3a8a')}},
+{c:'tech',q:"Disrupt or be disrupted.",a:'A Pigeon at a Picnic',t:'Startup conference wisdom; no single author',n:"The sandwich was disrupted.",
+ look:{skin:'#aab1ba',bg:'#7d8f4c',ears:'none',nose:'none',eyes:'wide',mouth:'beak',beak:'#e8a38f',outfit:O('bird','#6aa88a','#8d949e')}},
+{c:'tech',q:"Work smarter, not harder.",a:'A Sloth With a Spreadsheet',t:'Efficiency lore; the origin is murky',n:"The spreadsheet has one cell filled in.",
+ look:{skin:'#b08a63',bg:'#d8a93b',ears:'none',nose:'button',extras:['blush'],eyes:'tired',mouth:'smile',outfit:O('plain','#4a8b3a'),prop:'sheet'}},
+{c:'tech',q:"Hustle never sleeps.",a:"Larry Flynt",r:"Publisher",w:"Larry Flynt. 1942 to 2021. American publisher who founded Hustler magazine.",t:'A hustle-culture slogan; no single author',n:"Flynt's best-known magazine was called Hustler.",
+ look:{skin:'#f0c7a0',bg:'#3d4f7a',hair:{t:'side',c:'#8a8a8a'},extras:['sunglasses'],eyes:'dots',mouth:'grin',outfit:O('suit','#2b2b33','#7a1f2b')}},
+{c:'tech',q:"Rise and grind.",a:"Juan Valdez",r:"Coffee Grower",wl:"About the character credited",w:"Juan Valdez. A fictional Colombian coffee farmer used in advertising for Colombian coffee since 1958.",t:'A hustle-culture slogan; the pun was inevitable',n:"He sells coffee, so rising early is on brand.",
+ look:{skin:'#c98a58',bg:'#efe3c2',hair:{t:'side',c:'#2d2118'},eyes:'wink',mouth:'grin',outfit:O('plain','#4a8f5a',null,{collar:true}),prop:'mug'}},
+{c:'tech',q:"Synergy is the key.",a:"Joseph Bramah",r:"Locksmith and Inventor",w:"Joseph Bramah. 1748 to 1814. English inventor and locksmith who patented a high-security lock in 1784.",t:'Corporate buzzword; no single author',n:"A lock he made in 1784 went unpicked for decades.",
+ look:{skin:'#e8b98f',bg:'#5d7a8a',hair:{t:'wig',c:'#8a6a4a'},eyes:'wide',mouth:'smile',outfit:O('ruffle','#3d6ea8'),prop:'key'}},
+{c:'tech',q:"Let's circle back.",a:"Arthur “Spud” Melin",r:"Wham-O Co-founder",w:"Arthur “Spud” Melin. About 1924 to 2002. Co-founded the toy company Wham-O in 1948; it sold the Hula Hoop and the Frisbee.",t:'Office email, every year since forever',n:"His company also sold Frisbees, which do circle back.",
+ look:{skin:'#f0c7a0',bg:'#d8a93b',hair:{t:'comb',c:'#5a3b24'},eyes:'wide',mouth:'grin',outfit:O('striped','#e8453c','#f4f1e6')}},
+{c:'tech',q:"Let's take this offline.",a:"Henry David Thoreau",r:"Writer",w:"Henry David Thoreau. 1817 to 1862. American writer and naturalist; lived at Walden Pond from 1845 to 1847.",t:'Office email, every year since forever',n:"Thoreau lived at Walden Pond for two years. No Wi-Fi there either.",
+ look:{skin:'#e8b98f',head:'egg',bg:'#3d4f7a',hair:{t:'sides',c:'#c9c9c9'},extras:['beard'],fc:'#d9d9d9',eyes:'sleepy',brows:'worried',mouth:'flat',outfit:O('plain','#8a6a4a'),prop:'nowifi'}},
+{c:'tech',q:"Think outside the box.",a:'A Cat Inside a Box',t:'Management training lore (the nine-dot puzzle)',n:"The cat has declined.",
+ look:{skin:'#9fa6ad',bg:'#efe3c2',ears:'cat',nose:'tri',extras:['whiskers'],eyes:'side',brows:'angry',mouth:'cat',outfit:O('box','#c8a06a')}},
+{c:'tech',q:"Always be closing.",a:"Alfred Fuller",r:"Door-to-Door Salesman",w:"Alfred Fuller. 1885 to 1973. Canadian-American entrepreneur who founded the Fuller Brush Company in 1906.",t:'Glengarry Glen Ross (1992)',n:"Fuller founded the Fuller Brush Company in 1906.",
+ look:{skin:'#d9a073',bg:'#c9673f',hair:{t:'side',c:'#1d1d1d'},mustache:'tiny',fc:'#1d1d1d',eyes:'side',brows:'raised',mouth:'grin',outfit:O('suit','#2f6f73','#f2c14e'),prop:'door'}},
+{c:'tech',q:"The best time to plant a tree was twenty years ago.",a:'A Squirrel With Regrets',t:'A proverb of disputed origin (often called Chinese)',n:"Forgot where the acorns went.",
+ look:{skin:'#c97b3c',bg:'#7d8f4c',ears:'cat',nose:'button',extras:['tail'],eyes:'wide',brows:'worried',mouth:'frown',outfit:O('plain','#c97b3c'),prop:'acorn'}},
+/* real people (all long gone) */
+{c:'real',q:"The unexamined life is not worth living.",a:'Attila the Hun',w:"Attila. About 406 to 453. Ruler of the Huns who raided the Roman Empire.",t:'Socrates, as reported by Plato in the Apology (about 399 BC)',n:"Attila examined very little and moved on quickly.",
+ look:{skin:'#d9a073',bg:'#5d7a8a',hat:{t:'helmet',c:'#8d949e',c2:'#5a626e'},mustache:'curl',fc:'#2b1a14',extras:['goatee'],eyes:'side',brows:'angry',mouth:'smirk',outfit:O('plain','#7a4a2a')}},
+{c:'real',q:"The die is cast.",a:'Blaise Pascal',w:"Blaise Pascal. 1623 to 1662. French mathematician, physicist, and philosopher.",t:'Julius Caesar at the Rubicon, 49 BC (reported by Suetonius and Plutarch)',n:"Pascal did study dice, which is the overlap.",
+ look:{skin:'#f0c7a0',bg:'#3d4f7a',hair:{t:'wig',c:'#6a4a2a'},eyes:'wide',brows:'raised',mouth:'smirk',outfit:O('ruffle','#3a3a44'),prop:'dice'}},
+{c:'real',q:"All roads lead to Rome.",a:'Marco Polo',w:"Marco Polo. 1254 to 1324. Venetian merchant whose travels in Asia were recorded in a famous book.",t:'A medieval proverb (a Latin version appears around 1175)',n:"Marco Polo took the road to China instead.",
+ look:{skin:'#e0aa7d',bg:'#d8a93b',hat:{t:'turban',c:'#3d8b4a',c2:'#f2c14e'},mustache:'curl',fc:'#3a2a20',eyes:'wide',mouth:'smile',outfit:O('plain','#7a4a8a',null,{collar:true})}},
+{c:'real',q:"Moderation in all things.",a:'King Henry VIII',w:"Henry VIII. 1491 to 1547. King of England, married six times.",t:"An ancient Greek maxim, tied to the Delphic motto 'Nothing in excess'",n:"The royal feast records disagree.",
+ look:{skin:'#f1c7a0',bg:'#6d4a7a',hat:{t:'beret',c:'#2b2b33'},extras:['beard','blush'],fc:'#a8532a',eyes:'side',brows:'raised',mouth:'grin',outfit:O('ruffle','#8a1f2b')}},
+{c:'real',q:"Keep your friends close and your enemies closer.",a:'Cleopatra',w:"Cleopatra VII. 69 BC to 30 BC. Last active ruler of Ptolemaic Egypt.",t:'The Godfather Part II (1974); it is sometimes tied to Sun Tzu with no source',n:"Cleopatra did keep powerful people close.",
+ look:{skin:'#d9a073',bg:'#2f6f73',hair:{t:'side',c:'#111111'},hat:{t:'crown',c:'#f2c14e',c2:'#d4a237'},extras:['blush'],eyes:'side',brows:'raised',mouth:'smirk',outfit:O('toga','#f8f4e8','#d8a93b')}},
+{c:'real',q:"Fortune favors the bold.",a:'Ferdinand Magellan',w:"Ferdinand Magellan. About 1480 to 1521. Portuguese explorer who led the first expedition to sail around the world; he died on the way.",t:'A Latin proverb; versions appear in Virgil and Terence',n:"Magellan was bold. Fortune was less reliable.",
+ look:{skin:'#e0aa7d',bg:'#2f6f73',hat:{t:'bicorne',c:'#1f2f5a',c2:'#e8c56a'},extras:['goatee','sweat'],fc:'#4a2f1d',eyes:'wide',brows:'worried',mouth:'grin',outfit:O('ruffle','#1f2f5a')}},
+{c:'real',q:"Genius is one percent inspiration, ninety-nine percent perspiration.",a:'Leonardo da Vinci',w:"Leonardo da Vinci. 1452 to 1519. Italian painter, engineer, and notebook keeper.",t:'Thomas Edison (early 1900s)',n:"Leonardo left many notebooks unfinished, so the ratio is unclear.",
+ look:{skin:'#f0c7a0',head:'egg',bg:'#d98c8c',hair:{t:'sides',c:'#c9c9c9'},hat:{t:'beret',c:'#a8403a'},extras:['beard'],fc:'#c9c9c9',eyes:'dots',brows:'raised',mouth:'smirk',outfit:O('plain','#a8403a',null,{collar:true})}},
+{c:'real',q:"I have not failed. I've just found 10,000 ways that won't work.",a:'Orville Wright',w:"Orville Wright. 1871 to 1948. American aviation pioneer who made the first powered flight with his brother Wilbur in 1903.",t:'Thomas Edison (a paraphrase of remarks about his storage battery experiments)',n:"The Wright brothers did crash a few gliders.",
+ look:{skin:'#e8b98f',bg:'#6fb7d9',hat:{t:'flatcap',c:'#8a6a4a'},mustache:'walrus',fc:'#3a2a20',extras:['goggles','bandage','sweat'],eyes:'wide',brows:'worried',mouth:'oh',outfit:O('plain','#6a4a2a',null,{collar:true})}},
+{c:'real',q:"Whatever doesn't kill you makes you stronger.",a:'Louis Pasteur',w:"Louis Pasteur. 1822 to 1895. French chemist and microbiologist behind pasteurization and early vaccines.",t:'Friedrich Nietzsche, Twilight of the Idols (1888)',n:"Pasteur's vaccines work on a related idea, loosely.",
+ look:{skin:'#e8b98f',bg:'#efe3c2',hat:{t:'flatcap',c:'#2b2b33'},extras:['beard','glasses'],fc:'#9a9a9a',eyes:'dots',mouth:'smile',outfit:O('tux','#f4f4f4','#4a7fd1')}},
+{c:'real',q:"If I have seen further, it is by standing on the shoulders of giants.",a:'Napoleon Bonaparte',w:"Napoleon Bonaparte. 1769 to 1821. French general who became Emperor of the French.",t:'Isaac Newton, letter to Robert Hooke, 1675',n:"Napoleon was of average height, but the joke persists.",
+ look:{skin:'#f1c7a0',bg:'#3d4f7a',hat:{t:'bicorne',c:'#1d2a4a',c2:'#e8c56a'},eyes:'side',brows:'raised',mouth:'smirk',outfit:O('plain','#1f3a8a',null,{collar:true})}},
+{c:'real',q:"A journey of a thousand miles begins with a single step.",a:'Neil Armstrong',w:"Neil Armstrong. 1930 to 2012. American astronaut; first person to walk on the Moon in 1969.",t:'Laozi, Tao Te Ching (more than 2,000 years old)',n:"Armstrong's journey was about 239,000 miles.",
+ look:{skin:'#f0c7a0',bg:'#2f3f6f',extras:['bubble'],eyes:'wide',mouth:'smile',outfit:O('plain','#f4f4f4')}},
+{c:'real',q:"Imagination is more important than knowledge.",a:'Mark Twain',w:"Mark Twain (Samuel Clemens). 1835 to 1910. American writer and humorist.",t:'Albert Einstein, a 1929 interview',n:"Twain gets blamed for many quotes. This is one more.",
+ look:{skin:'#f0c7a0',bg:'#7d8f4c',hair:{t:'side',c:'#f1f1f1'},mustache:'walrus',fc:'#f1f1f1',eyes:'side',brows:'raised',mouth:'smirk',outfit:O('suit','#f4f4f4','#222222')}},
+{c:'real',q:"The early bird catches the worm.",a:'Genghis Khan',w:"Genghis Khan. About 1162 to 1227. Founder of the Mongol Empire.",t:"An English proverb recorded by John Ray in 1670",n:"Genghis Khan had bigger plans than worms.",
+ look:{skin:'#d9a073',bg:'#c9673f',hat:{t:'furhat',c:'#6a4a2a',c2:'#8a6a4a'},mustache:'curl',fc:'#1d1d1d',extras:['goatee'],eyes:'dots',brows:'angry',mouth:'smirk',outfit:O('plain','#7a2e2e',null,{collar:true})}},
+{c:'real',q:"The grass is always greener on the other side.",a:'Lewis and Clark',w:"Meriwether Lewis (1774 to 1809) and William Clark (1770 to 1838). American explorers who led the 1804 to 1806 expedition to the Pacific.",t:'An old proverb (Ovid wrote a similar line about crops in another man\'s field)',n:"They did go and see the other side.",
+ look:{skin:'#d9a073',bg:'#7d8f4c',hat:{t:'tricorn',c:'#5a3a22',c2:'#e8c56a'},eyes:'wide',mouth:'smile',outfit:O('plain','#8a6a4a',null,{collar:true})}},
+{c:'real',q:"A penny saved is a penny earned.",a:'Marie Antoinette',w:"Marie Antoinette. 1755 to 1793. Queen of France, executed during the Revolution.",t:"Benjamin Franklin, Poor Richard's Almanack (his wording was a little different)",n:"The palace accounts tell a different story.",
+ look:{skin:'#f6d3b8',bg:'#d98c8c',hair:{t:'wig',c:'#f4f1ea'},extras:['blush'],eyes:'side',brows:'raised',mouth:'smirk',outfit:O('ruffle','#d98c8c')}},
+{c:'real',q:"Call me Ishmael.",a:'Captain James Cook',w:"James Cook. 1728 to 1779. British navigator who charted the Pacific.",t:'Herman Melville, Moby-Dick (1851)',n:"Cook was a real captain; Ishmael was a sailor.",
+ look:{skin:'#e0aa7d',bg:'#2f6f73',hat:{t:'sailor',c:'#1f3a5f'},extras:['goatee'],fc:'#6a4a2a',eyes:'dots',mouth:'smile',outfit:O('plain','#1f3a5f',null,{collar:true})}},
+{c:'real',q:"Brevity is the soul of wit.",a:'Abraham Lincoln',w:"Abraham Lincoln. 1809 to 1865. 16th President of the United States.",t:'William Shakespeare, Hamlet (about 1600)',n:"The Gettysburg Address is a famously short speech.",
+ look:{skin:'#e8b98f',head:'egg',bg:'#3d4f7a',hat:{t:'tophat',c:'#222222',c2:'#444444'},extras:['beard'],fc:'#1d1d1d',eyes:'dots',mouth:'smile',outfit:O('suit','#1d1d22','#8a1f2b')}},
+{c:'real',q:"The medium is the message.",a:'Johannes Gutenberg',w:"Johannes Gutenberg. About 1400 to 1468. German printer who introduced movable-type printing to Europe.",t:'Marshall McLuhan, Understanding Media (1964)',n:"Gutenberg did change the medium.",
+ look:{skin:'#e8b98f',bg:'#efe3c2',hat:{t:'beret',c:'#3d4f7a'},extras:['beard'],fc:'#7a5a3a',eyes:'wide',mouth:'smile',outfit:O('apron','#8a6a4a','#2b1a14')}},
+{c:'real',q:"If you build it, he will come.",a:'Gustave Eiffel',w:"Gustave Eiffel. 1832 to 1923. French engineer whose company built the Eiffel Tower.",t:'Field of Dreams (1989)',n:"Eiffel built it. Millions came.",
+ look:{skin:'#e8b98f',bg:'#6fb7d9',hat:{t:'boater'},mustache:'walrus',fc:'#6a4a2a',eyes:'dots',mouth:'smile',outfit:O('suit','#3a3a44','#d8a93b'),prop:'tower'}},
+{c:'real',q:"Be yourself; everyone else is already taken.",a:'Pablo Picasso',w:"Pablo Picasso. 1881 to 1973. Spanish painter and co-founder of Cubism.",t:'Often credited to Oscar Wilde; no source has been found',n:"Picasso painted plenty of self-portraits.",
+ look:{skin:'#d9a073',head:'egg',bg:'#d8a93b',eyes:'wide',brows:'raised',mouth:'smirk',outfit:O('striped','#2b3f7a')}},
+{c:'real',q:"Not everything that counts can be counted.",a:'Ada Lovelace',w:"Ada Lovelace. 1815 to 1852. English mathematician who wrote early notes on programming Babbage's Analytical Engine.",t:'Sociologist William Bruce Cameron, 1963 (often credited to Einstein)',n:"Lovelace would have counted it anyway.",
+ look:{skin:'#f6d3b8',bg:'#6d4a7a',hair:{t:'wig',c:'#3a2a20'},eyes:'dots',mouth:'smile',outfit:O('robe','#4a3a6a')}},
+{c:'real',q:"A stitch in time saves nine.",a:'Betsy Ross',w:"Betsy Ross. 1752 to 1836. Philadelphia upholsterer traditionally credited with sewing an early American flag.",t:'An English proverb, in print by the early 1700s',n:"Betsy Ross knew a stitch or two.",
+ look:{skin:'#f6c9a1',bg:'#3d4f7a',hat:{t:'mobcap',c:'#d8332f'},extras:['blush'],eyes:'dots',mouth:'smile',outfit:O('plain','#4a7fd1',null,{collar:true})}},
+{c:'real',q:"Measure twice, cut once.",a:'Michelangelo',w:"Michelangelo. 1475 to 1564. Italian sculptor, painter, and architect.",t:"A carpenters' proverb; no single author",n:"Michelangelo had one block of marble and no do-overs.",
+ look:{skin:'#e8b98f',bg:'#efe3c2',hair:{t:'sides',c:'#b8b8b8'},extras:['beard'],fc:'#b8b8b8',eyes:'dots',mouth:'flat',outfit:O('apron','#e8e0cf','#c9c0ae'),prop:'hammer'}},
+{c:'real',q:"Many hands make light work.",a:'Pharaoh Khufu',w:"Khufu. Reigned about 2589 to 2566 BC. Egyptian pharaoh who built the Great Pyramid of Giza.",t:"An old English proverb (a version appears in John Heywood's 1546 collection)",n:"The Great Pyramid took a lot of hands.",
+ look:{skin:'#d9a073',bg:'#d8a93b',hat:{t:'nemes',c:'#2f6f9a',c2:'#f2c14e'},extras:['goatee'],fc:'#2b1a14',eyes:'dots',mouth:'smile',outfit:O('toga','#f8f4e8','#d8a93b')}},
+{c:'real',q:"A watched pot never boils.",a:'Sir Isaac Newton',w:"Isaac Newton. 1643 to 1727. English mathematician and physicist.",t:"An old proverb; Elizabeth Gaskell's Mary Barton (1848) is an early printed use",n:"Newton knew the physics: it boils on schedule.",
+ look:{skin:'#f0c7a0',bg:'#5d7a8a',hair:{t:'wig',c:'#f1ede4'},eyes:'wide',brows:'raised',mouth:'flat',outfit:O('ruffle','#3a3a44'),prop:'pot'}}
+];
+
+/* ---------- page logic ---------- */
+var CATS={movies:'Movies',tv:'TV',history:'History',tech:'Motivational and tech',real:'Real people'};
+function $(s){return document.querySelector(s);}
+function pad(n){return String(n);}
+function lbl(e){return 'Cartoon portrait for the quote '+typo(e.q)+', credited to '+typo(e.a);}
+function truthHTML(e,id){
+  return '<div class="truth" id="'+id+'" hidden><span class="stamp">The truth</span><p class="src"><span class="lbl">'+((e.c==='history'||e.c==='real')?'Who really said it':'Where it really comes from')+'</span>'+esc(typo(e.t))+'</p>'+(e.w?'<p class="who"><span class="lbl">'+esc(e.wl||'About the person credited')+'</span>'+esc(typo(e.w))+'</p>':'')+'<p class="note">'+esc(typo(e.n))+'</p></div>';
+}
+function quoteBlock(e,i){
+  return '<p class="exno"><span>Exhibit '+pad(i+1)+'</span><span class="cat">'+esc(CATS[e.c])+'</span></p>'+
+    '<p class="quote">“'+esc(typo(e.q))+'”</p>'+
+    '<p class="attr">Credited to<strong>'+esc(typo(e.a))+'</strong>'+(e.r?'<span class="role">'+esc(typo(e.r))+'</span>':'')+'</p>';
+}
+
+var cur=0,hist=[],pos=-1,seen={};
+var mArt=$('#mArt'),mBody=$('#mBody'),mFrame=$('#mFrame'),bTruth=$('#bTruth');
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function render(i,animate){
+  var e=D[i];cur=i;seen[i]=true;
+  mArt.innerHTML=portrait(e.look,'m',lbl(e));
+  mBody.innerHTML=quoteBlock(e,i)+truthHTML(e,'mTruth');
+  bTruth.setAttribute('aria-expanded','false');bTruth.textContent='Reveal the truth';
+  if(animate&&!reduce){mFrame.classList.remove('swap');void mFrame.offsetWidth;mFrame.classList.add('swap');}
+}
+function go(i,animate){
+  hist=hist.slice(0,pos+1);hist.push(i);pos=hist.length-1;render(i,animate!==false);
+}
+function pick(){
+  var pool=[],i;
+  for(i=0;i<D.length;i++) if(!seen[i]) pool.push(i);
+  if(!pool.length){seen={};seen[cur]=true;for(i=0;i<D.length;i++) if(i!==cur) pool.push(i);}
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function next(){ if(pos<hist.length-1){pos++;render(hist[pos],true);} else go(pick()); }
+function prev(){ if(pos>0){pos--;render(hist[pos],true);} }
+function toggleTruth(){
+  var t=$('#mTruth'),open=t.hasAttribute('hidden');
+  if(open){t.removeAttribute('hidden');}else{t.setAttribute('hidden','');}
+  bTruth.setAttribute('aria-expanded',open?'true':'false');
+  bTruth.textContent=open?'Hide the truth':'Reveal the truth';
+}
+function copyQuote(){
+  var e=D[cur],txt='“'+typo(e.q)+'” Credited to '+typo(e.a)+' (not really).',b=$('#bCopy');
+  function done(ok){b.textContent=ok?'Copied':'Copy failed';setTimeout(function(){b.textContent='Copy quote';},1600);}
+  function fallback(){
+    var ta=document.createElement('textarea'),ok=false;
+    ta.value=txt;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;left:-999px;top:0';
+    document.body.appendChild(ta);ta.select();
+    try{ok=document.execCommand('copy');}catch(x){}
+    document.body.removeChild(ta);done(ok);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){done(true);},fallback);}
+  else{fallback();}
+}
+
+$('#bNext').addEventListener('click',next);
+$('#bPrev').addEventListener('click',prev);
+bTruth.addEventListener('click',toggleTruth);
+$('#bCopy').addEventListener('click',copyQuote);
+document.addEventListener('keydown',function(ev){
+  var t=ev.target&&ev.target.tagName;
+  if(t==='INPUT'||t==='TEXTAREA'||ev.metaKey||ev.ctrlKey||ev.altKey) return;
+  if(ev.key==='ArrowRight') next();
+  if(ev.key==='ArrowLeft') prev();
+});
+
+/* gallery */
+var grid=$('#grid'),chips=$('#chips'),qIn=$('#q'),count=$('#count');
+var state={cat:'all',q:''};
+function cardHTML(e,i){
+  return '<article class="card" data-i="'+i+'" data-cat="'+e.c+'">'+
+    '<figure class="frame"><div class="mat"><div class="art">'+portrait(e.look,'g'+i,lbl(e))+'</div></div></figure>'+
+    '<div class="plaque">'+quoteBlock(e,i)+
+    '<div class="row"><button class="btn sm red" type="button" data-act="truth" aria-expanded="false" aria-controls="t'+i+'">Reveal the truth</button>'+
+    '<button class="btn sm alt" type="button" data-act="spot">Show on machine</button></div>'+
+    truthHTML(e,'t'+i)+'</div></article>';
+}
+function buildChips(){
+  var keys=['all','movies','tv','history','tech','real'],h='';
+  keys.forEach(function(k){
+    var n=k==='all'?D.length:D.filter(function(e){return e.c===k;}).length;
+    h+='<button class="btn sm chip" type="button" data-cat="'+k+'" aria-pressed="'+(k===state.cat)+'">'+(k==='all'?'All':CATS[k])+' ('+n+')</button>';
+  });
+  chips.innerHTML=h;
+}
+function applyFilter(){
+  var cards=grid.querySelectorAll('.card'),shown=0,q=state.q.toLowerCase(),emp=grid.querySelector('.empty');
+  Array.prototype.forEach.call(cards,function(c){
+    var e=D[+c.getAttribute('data-i')];
+    var ok=(state.cat==='all'||e.c===state.cat)&&(!q||(e.q+' '+e.a+' '+(e.r||'')+' '+(e.w||'')+' '+e.t).toLowerCase().indexOf(q)>-1);
+    c.hidden=!ok;if(ok) shown++;
+  });
+  if(emp) emp.parentNode.removeChild(emp);
+  if(!shown) grid.insertAdjacentHTML('beforeend','<p class="empty">No exhibits match that search. Try a shorter word or pick All.</p>');
+  count.textContent='Showing '+shown+' of '+D.length+' exhibits';
+}
+chips.addEventListener('click',function(ev){
+  var b=ev.target.closest('.chip');if(!b) return;
+  state.cat=b.getAttribute('data-cat');
+  Array.prototype.forEach.call(chips.querySelectorAll('.chip'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+  applyFilter();
+});
+qIn.addEventListener('input',function(){state.q=qIn.value.trim();applyFilter();});
+grid.addEventListener('click',function(ev){
+  var b=ev.target.closest('[data-act]');if(!b) return;
+  var card=b.closest('.card'),i=+card.getAttribute('data-i');
+  if(b.getAttribute('data-act')==='truth'){
+    var t=card.querySelector('.truth'),open=t.hasAttribute('hidden');
+    if(open) t.removeAttribute('hidden'); else t.setAttribute('hidden','');
+    b.setAttribute('aria-expanded',open?'true':'false');b.textContent=open?'Hide the truth':'Reveal the truth';
+  }else{
+    go(i);
+    $('#machine').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+  }
+});
+
+grid.innerHTML=D.map(cardHTML).join('');
+buildChips();applyFilter();
+
+var m=/^#exhibit-(\d+)$/.exec(location.hash||''),start=0;
+if(m&&+m[1]>=1&&+m[1]<=D.length) start=+m[1]-1;
+go(start,false);
+})();
+</script>
+</body>
+</html>
