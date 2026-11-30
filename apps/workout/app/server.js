@@ -13,7 +13,8 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=
 
 const KINDS = ["dumbbell", "barbell", "bodyweight", "treadmill", "rower"];
 const DEFAULT_EXERCISES = [
-  ["bench-press", "Bench press", "barbell"],
+  ["bench-press", "Bench press", "dumbbell"],
+  ["incline-press", "Incline press", "dumbbell"],
   ["squat", "Squat", "barbell"],
   ["deadlift", "Deadlift", "barbell"],
   ["overhead-press", "Overhead press", "barbell"],
@@ -21,6 +22,7 @@ const DEFAULT_EXERCISES = [
   ["curl", "Curls", "dumbbell"],
   ["shoulder-press", "Shoulder press", "dumbbell"],
   ["lunge", "Lunges", "dumbbell"],
+  ["bench-dips", "Bench dips", "bodyweight"],
   ["treadmill", "Treadmill", "treadmill"],
   ["rower", "Rower", "rower"],
 ].map(([id, name, kind]) => ({ id, name, kind }));
@@ -32,7 +34,7 @@ try {
   data = JSON.parse(await readFile(DATA_FILE, "utf8"));
 } catch (e) {
   if (e.code !== "ENOENT") throw e; // a corrupt file should stop the app, not be overwritten
-  data = { exercises: DEFAULT_EXERCISES, routines: [], sessions: [] };
+  data = { version: 2, exercises: DEFAULT_EXERCISES, routines: [], sessions: [] };
 }
 
 let writing = Promise.resolve();
@@ -45,6 +47,17 @@ function save() {
     await rename(tmp, DATA_FILE);
   });
   return writing;
+}
+
+// Version 2 (Cory, 2026-11-30): bench press moves to dumbbells; add incline press and bench dips.
+if (!(data.version >= 2)) {
+  const has = (id) => data.exercises.some((x) => x.id === id);
+  const bench = data.exercises.find((x) => x.id === "bench-press");
+  if (bench) bench.kind = "dumbbell";
+  if (!has("incline-press")) data.exercises.splice(bench ? data.exercises.indexOf(bench) + 1 : 0, 0, { id: "incline-press", name: "Incline press", kind: "dumbbell" });
+  if (!has("bench-dips")) data.exercises.push({ id: "bench-dips", name: "Bench dips", kind: "bodyweight" });
+  data.version = 2;
+  await save();
 }
 
 // ---------- validation ----------
