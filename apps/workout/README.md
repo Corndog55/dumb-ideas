@@ -2,9 +2,9 @@
 
 Workout Log: a phone-first, tap-only tracker for Cory's home gym. Served at `https://workout.almostcertian.com`.
 
-- **Log:** one screen lists every exercise, grouped by equipment, with what was done last time. Tap one to open its buttons (they start at last time's weight and reps), then tap "Log set". ‹ and › change the day, so a missed day can be filled in later.
-- **History:** every day logged, or one exercise over time (top set per day).
-- New exercises and hiding unused ones are at the bottom of the Log screen.
+- **Workout:** one card per exercise, grouped by equipment. Each card holds where Cory is currently at (weight, reps, and sets; or time and distance). Tap Edit to change it with buttons. Tap the cards done today, then "Save workout" records them with their current values.
+- **History:** every day saved, or one exercise over time (top set per day).
+- New exercises and hiding unused ones are at the bottom of the Workout screen.
 
 ## Equipment
 
@@ -19,6 +19,9 @@ Set at the top of `app/public/app.js`:
 Defaults (seeded in `app/server.js`): dumbbell bench press, incline press, curls, shoulder press, lunges; barbell squat, deadlift, overhead press, bent-over row; bench dips (reps only); treadmill; rower. A one-time migration in `server.js` moved bench press to dumbbells and added incline press and bench dips to existing data.
 
 ## Data
+
+Each exercise's current values are stored on the exercise (`current`). The first time a card is shown, they start from the last workout that included it.
+
 
 `app/server.js` keeps everything in one JSON file, `/data/workouts.json`, in the `workout_data` Docker volume, so history survives rebuilds and syncs across devices. Back it up with:
 

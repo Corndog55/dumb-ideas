@@ -98,10 +98,18 @@ function cleanSession(id, b) {
 
 function cleanSetup(b) {
   if (!Array.isArray(b?.exercises) || b.exercises.length > 200) throw bad("bad exercises");
-  if (!Array.isArray(b.routines) || b.routines.length > 50) throw bad("bad routines");
+  if (!Array.isArray(b.routines ?? [])) throw bad("bad routines");
+  b.routines = (b.routines ?? []).slice(0, 50);
   const exercises = b.exercises.map((x) => {
     if (!isId(x?.id) || !KINDS.includes(x.kind)) throw bad("bad exercise");
-    return { id: x.id, name: name(x.name), kind: x.kind, ...(x.hidden ? { hidden: true } : {}) };
+    const out = { id: x.id, name: name(x.name), kind: x.kind };
+    if (x.hidden) out.hidden = true;
+    // The values Cory is currently at; saved with a workout when the card is picked.
+    if (x.current && typeof x.current === "object") {
+      out.current = cleanSet(x.current);
+      if (x.current.sets != null) out.current.sets = num(x.current.sets, 1, 20);
+    }
+    return out;
   });
   const ids = new Set(exercises.map((x) => x.id));
   const routines = b.routines.map((r) => {
