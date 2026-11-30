@@ -114,3 +114,23 @@ input[type=text], input[type=password] {
 .card.ex .picker { margin: 0; padding: 0 14px; }
 .card.ex .logbtn { margin: 12px 14px 14px; width: calc(100% - 28px); }
 .card.ex.open { border-color: var(--accent); }
+
+/* Home: cards you pick, then save. */
+.hint { margin: 4px 0 8px; font-size: .9rem; }
+.ex-head { cursor: default; }
+.pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tick {
+  flex: none; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line);
+  display: grid; place-items: center; font-weight: 800; color: var(--accent-ink);
+}
+.card.ex.picked { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+.card.ex.picked .tick { background: var(--accent); border-color: var(--accent); }
+.cur { font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.card.ex .picker { padding: 0 14px 14px; }
+.savebar {
+  position: sticky; bottom: calc(60px + env(safe-area-inset-bottom)); z-index: 4;
+  padding: 10px 0; margin-top: 12px; background: linear-gradient(transparent, var(--bg) 30%);
+}
+.savebar .btn { min-height: 56px; font-size: 1.1rem; }
+.btn[disabled] { background: var(--btn); color: var(--muted); cursor: default; }
+.toast { background: var(--accent); color: var(--accent-ink); border-radius: 12px; padding: 12px 14px; font-weight: 600; margin: 8px 0; }
