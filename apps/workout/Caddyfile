@@ -1,0 +1,3 @@
+http://workout.{$DOMAIN} {
+	reverse_proxy workout-app:3000
+}

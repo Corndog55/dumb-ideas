@@ -1,0 +1,23 @@
+services:
+  app:
+    extends:
+      file: ../_common.yml
+      service: app
+    build: ./app
+    container_name: workout-app
+    # Optional passcode: put WORKOUT_PASSCODE=... in apps/workout/.env on the server
+    # (git-ignored). With no .env file the site is open to anyone with the link.
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - workout_data:/data
+    networks:
+      - web
+
+volumes:
+  workout_data:
+
+networks:
+  web:
+    external: true
