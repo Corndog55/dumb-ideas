@@ -25,6 +25,10 @@ Edit `apps/my-idea/app/`, commit, and push to `main`. It is live within about tw
 
 `slug` is the subdomain. Test sites like `hello` stay off the list.
 
+## Checks
+
+Every push and PR runs `.github/workflows/check.yml`. It checks the app layout, confirms every app is on the landing page, validates the Caddy and compose config, and builds every app. Run the layout part locally with `node scripts/check.mjs`. Don't merge a red check: the server deploys `main` on its own.
+
 ## One-time setup
 
 ### Cloudflare
