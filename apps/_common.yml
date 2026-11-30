@@ -1,0 +1,25 @@
+# Shared settings for every app. Each apps/<name>/docker-compose.yml pulls these in with:
+#   extends: { file: ../_common.yml, service: app }
+services:
+  app:
+    restart: unless-stopped
+    # Small init process: forwards stop signals so restarts take a second, not ten.
+    init: true
+    environment:
+      - NODE_ENV=production
+    # deploy.ps1 uses this label to clean up apps whose folder was deleted.
+    labels:
+      - dumb-ideas.app=true
+    # Cap container logs at 3 x 5 MB so they can't fill the disk.
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "3"
+    # Shows healthy/unhealthy in Docker Desktop. Every app serves /api/health.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 1m
+      timeout: 10s
+      start_period: 30s
+      retries: 3
