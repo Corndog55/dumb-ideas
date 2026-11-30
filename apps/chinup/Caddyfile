@@ -1,0 +1,3 @@
+http://chinup.{$DOMAIN} {
+	reverse_proxy chinup-app:3000
+}
