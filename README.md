@@ -21,10 +21,10 @@ Edit `apps/my-idea/app/`, commit, and push to `main`. It is live within about tw
 ### Cloudflare
 
 1. Buy the domain at Cloudflare (Domain Registration > Register Domains), or add an existing domain and switch its nameservers to Cloudflare.
-2. Open Zero Trust > Networks > Tunnels > Create a tunnel. Pick Cloudflared and name it `dumb-ideas`.
+2. Open Networking > Tunnels > Create a tunnel. Pick Cloudflared and name it `dumb-ideas`.
 3. On the install screen, choose Docker. Copy only the long token after `--token`. Skip running the command.
-4. Add a public hostname: leave subdomain blank, pick the domain, service type `HTTP`, URL `caddy:80`.
-5. Add a second public hostname: subdomain `*`, same domain, same service.
+4. In the tunnel, open Routes > Add route > Published application. Leave the subdomain blank, pick the domain, and set the service URL to `http://caddy:80` (the `http://` is required).
+5. Add a second published application route the same way with subdomain `*`.
 6. In DNS > Records, confirm a proxied CNAME `*` points to `<tunnel id>.cfargotunnel.com`. Add it if missing.
 
 ### Windows computer
