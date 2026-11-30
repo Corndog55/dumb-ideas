@@ -1,0 +1,13 @@
+services:
+  app:
+    build: ./app
+    container_name: thanksgiving-app
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+    networks:
+      - web
+
+networks:
+  web:
+    external: true
