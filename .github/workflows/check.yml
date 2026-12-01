@@ -21,7 +21,7 @@ jobs:
       - name: App layout and landing page list
         run: node scripts/check.mjs
       - name: JavaScript syntax
-        run: for f in apps/*/app/*.js apps/*/app/public/*.js; do node --check "$f" || exit 1; done
+        run: for f in apps/*/app/*.js apps/*/app/public/*.js shared/*/*/*.js; do node --check "$f" || exit 1; done
       - name: Shell syntax
         run: bash -n scripts/new-idea.sh
       - name: PowerShell syntax

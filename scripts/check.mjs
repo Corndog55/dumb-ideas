@@ -50,6 +50,20 @@ if (!block) {
   }
 }
 
+// Shared profiles (opt-in): an app's app/profiles.js must be an unchanged copy of one version
+// in shared/profiles/, so each app stays pinned to the version it copied.
+const profileVersions = readdirSync(join(root, "shared/profiles"), { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .map((d) => ({ v: d.name, text: read(`shared/profiles/${d.name}/profiles.js`) }));
+for (const name of apps) {
+  const f = `apps/${name}/app/profiles.js`;
+  if (!existsSync(join(root, f))) continue;
+  const text = read(f);
+  if (!profileVersions.some((x) => x.text === text)) {
+    errors.push(`${f}: must be an unchanged copy of shared/profiles/<version>/profiles.js (add a new version instead of editing a copy)`);
+  }
+}
+
 if (errors.length) {
   console.error([...new Set(errors)].map((e) => `x ${e}`).join("\n"));
   process.exit(1);

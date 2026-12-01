@@ -1,0 +1,18 @@
+services:
+  app:
+    extends:
+      file: ../_common.yml
+      service: app
+    build: ./app
+    container_name: tasting-app
+    volumes:
+      - tasting_data:/data
+    networks:
+      - web
+
+volumes:
+  tasting_data:
+
+networks:
+  web:
+    external: true
