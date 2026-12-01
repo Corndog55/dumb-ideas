@@ -381,7 +381,8 @@ function drawParty() {
   const body = p.phase === "bring" ? drawBring(p) : p.phase === "taste" ? drawTaste(p) : drawReveal(p);
   main.replaceChildren(
     h("h1", {}, p.name),
-    h("div", { class: "muted small" }, [p.theme, `hosted by ${p.isHost ? "you" : p.hostName}`].filter(Boolean).join(" · "), " · ", h("span", { class: "codechip" }, p.code)),
+    h("div", { class: "muted small" }, [p.theme, `hosted by ${p.isHost ? "you" : p.hostName}`].filter(Boolean).join(" · "), " · ", h("span", { class: "codechip" }, p.code),
+      " ", h("a", { class: "tvchip", href: `#/tv/${p.code}`, target: "_blank", rel: "noopener" }, "📺 TV screen")),
     h("div", { class: "phase" }, PHASES.map(([k, label], i) => h("span", { class: i === idx ? "on" : i < idx ? "past" : "" }, label))),
     body,
     p.isHost ? drawHostTools(p) : drawGuestTools(p),
