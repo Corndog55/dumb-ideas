@@ -1,3 +1,4 @@
+import { resultsCard, myScoresCard, shareImage, saveImage } from "./share.js";
 // Blind Tasting front end. Hash routes: #/ (home) and #/p/CODE (a party).
 const main = document.getElementById("main");
 const meBtn = document.getElementById("me");
@@ -559,8 +560,13 @@ function rateSheet(p, it) {
 function drawReveal(p) {
   let rank = 0;
   let lastAvg = null;
+  const rated = p.items.some((it) => it.ratings.some((r) => r.me));
   return h("div", {},
     h("h2", {}, "And the results are in…"),
+    h("div", { class: "row share-row" },
+      p.isHost ? h("button", { class: "btn primary grow", onclick: act(() => shareSheet(p, "results")) }, "📣 Share the results") : null,
+      rated ? h("button", { class: `btn grow${p.isHost ? "" : " primary"}`, onclick: act(() => shareSheet(p, "mine")) }, "📣 Share my scores") : null,
+    ),
     p.items.map((it, i) => {
       if (it.avg !== lastAvg) rank = i + 1; // ties share a place
       lastAvg = it.avg;
@@ -582,6 +588,32 @@ function drawReveal(p) {
           : null,
       );
     }),
+  );
+}
+
+// Builds the picture first, then shows it with Share and Save buttons. The share sheet has to
+// open straight from a tap, so the picture must already exist when Share is pressed.
+async function shareSheet(p, kind) {
+  const blob = kind === "results" ? await resultsCard(p) : await myScoresCard(p, me);
+  const slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "tasting";
+  const filename = `${slug}-${kind === "results" ? "results" : "my-scores"}.png`;
+  const link = `${location.origin}/`;
+  const text = kind === "results"
+    ? `The results are in from ${p.name}! 🍷 Blind tasting by ${location.host}`
+    : `My scores from ${p.name} 🍷 Blind tasting by ${location.host}`;
+  const url = URL.createObjectURL(blob);
+  showSheet(
+    h("h2", {}, kind === "results" ? "Share the results" : "Share my scores"),
+    h("img", { class: "share-preview", src: url, alt: "Preview of the picture to share" }),
+    h("div", { class: "row", style: "margin-top:12px" },
+      h("button", { class: "btn grow", onclick: () => { saveImage(blob, filename); toast("Picture saved"); } }, "Save picture"),
+      h("button", { class: "btn primary grow", onclick: act(async () => {
+        const r = await shareImage(blob, filename, `${text} ${link}`);
+        if (r === "saved") toast("Saved. Post it from your photos.");
+        if (r === "shared") closeSheet();
+      }) }, "Share…"),
+    ),
+    h("button", { class: "btn ghost wide", style: "margin-top:6px", onclick: () => { URL.revokeObjectURL(url); closeSheet(); } }, "Close"),
   );
 }
 
