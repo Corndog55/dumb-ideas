@@ -1,5 +1,5 @@
 // Blind tasting parties: static site plus a small JSON API. Data is one JSON file in DATA_DIR.
-// Profiles come from profiles.js (a pinned copy of shared/profiles/v1; don't edit it here).
+// Profiles come from profiles.js (a pinned copy of shared/profiles/v2; don't edit it here).
 import { createServer } from "node:http";
 import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
 import { randomInt, randomUUID } from "node:crypto";
@@ -17,6 +17,7 @@ const MAX_PARTIES = 5000;
 const MAX_ITEMS = 60;
 const MAX_MEMBERS = 60;
 const KEEP_DAYS = 90;
+const MAX_PER_PERSON = 10; // the highest limit a host can pick; null means no limit
 
 // ---------- storage ----------
 
@@ -51,6 +52,12 @@ const profiles = createProfiles({ data, save });
 // ---------- helpers ----------
 
 const fail = (status, msg) => Object.assign(new Error(msg), { status });
+const perPerson = (v) => {
+  if (v == null || v === "" || v === 0) return null;
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 1 || n > MAX_PER_PERSON) throw fail(400, `Limit must be 1 to ${MAX_PER_PERSON}, or none`);
+  return n;
+};
 const text = (s, max, required) => {
   const t = String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
   if (required && !t) throw fail(400, `${required} is required`);
@@ -85,8 +92,19 @@ function progress(p) {
   return p.members.map((id) => {
     const toRate = p.items.filter((it) => it.ownerId !== id);
     const rated = toRate.filter((it) => p.ratings[it.id]?.[id]).length;
-    return { id, name: profiles.name(id), host: id === p.hostId, brought: p.items.filter((it) => it.ownerId === id).length, rated, toRate: toRate.length, done: rated === toRate.length };
+    return { id, name: profiles.name(id), avatar: profiles.avatar(id), host: id === p.hostId, brought: p.items.filter((it) => it.ownerId === id).length, rated, toRate: toRate.length, done: rated === toRate.length };
   });
+}
+
+// Final results, best average first. me marks your own entry and scores (null for the TV).
+function results(p, me) {
+  return p.items
+      .map((it) => {
+        const rs = Object.entries(p.ratings[it.id] || {}).map(([pid, r]) => ({ name: profiles.name(pid), avatar: profiles.avatar(pid), score: r.score, note: r.note, me: pid === me }));
+        const avg = rs.length ? rs.reduce((s, r) => s + r.score, 0) / rs.length : null;
+        return { id: it.id, number: it.number, label: it.label, notes: it.notes, owner: profiles.name(it.ownerId), ownerAvatar: profiles.avatar(it.ownerId), mine: it.ownerId === me, avg, count: rs.length, ratings: rs.sort((a, b) => b.score - a.score) };
+      })
+      .sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1) || b.count - a.count || a.number - b.number);
 }
 
 // The party as one member sees it. Nothing about who brought what (or anyone else's scores)
@@ -94,7 +112,7 @@ function progress(p) {
 function view(p, me) {
   const members = progress(p);
   const out = {
-    code: p.code, name: p.name, theme: p.theme, phase: p.phase, created: p.created,
+    code: p.code, name: p.name, theme: p.theme, phase: p.phase, created: p.created, maxPerPerson: p.maxPerPerson ?? null,
     isHost: p.hostId === me, hostName: profiles.name(p.hostId), joined: p.members.includes(me),
     itemCount: p.items.length, members, allDone: members.every((m) => m.done),
   };
@@ -111,13 +129,31 @@ function view(p, me) {
       })
       .sort((a, b) => a.number - b.number);
   } else {
+    out.items = results(p, me);
+  }
+  return out;
+}
+
+function screen(p) {
+  const members = progress(p);
+  const out = {
+    code: p.code, name: p.name, theme: p.theme, phase: p.phase, hostName: profiles.name(p.hostId),
+    maxPerPerson: p.maxPerPerson ?? null, people: members.length, itemCount: p.items.length, doneCount: members.filter((m) => m.done).length,
+    allDone: members.every((m) => m.done),
+  };
+  if (p.phase === "bring") {
+    out.guests = members.map((m) => ({ name: m.name, avatar: m.avatar, brought: m.brought }));
+  } else if (p.phase === "taste") {
+    // Everyone but the person who brought it rates each entry.
     out.items = p.items
       .map((it) => {
-        const rs = Object.entries(p.ratings[it.id] || {}).map(([pid, r]) => ({ name: profiles.name(pid), score: r.score, note: r.note, me: pid === me }));
-        const avg = rs.length ? rs.reduce((s, r) => s + r.score, 0) / rs.length : null;
-        return { id: it.id, number: it.number, label: it.label, notes: it.notes, owner: profiles.name(it.ownerId), mine: it.ownerId === me, avg, count: rs.length, ratings: rs.sort((a, b) => b.score - a.score) };
+        const raters = p.members.filter((id) => id !== it.ownerId);
+        const rated = raters.filter((id) => p.ratings[it.id]?.[id]).length;
+        return { number: it.number, rated, left: raters.length - rated };
       })
-      .sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1) || b.count - a.count || a.number - b.number);
+      .sort((a, b) => a.number - b.number);
+  } else {
+    out.items = results(p, null).map(({ id, mine, ratings, ...rest }) => ({ ...rest, ratings: ratings.map(({ me, ...r }) => r) }));
   }
   return out;
 }
@@ -161,6 +197,11 @@ async function handleApi(req, res, url) {
     return res.end(svg);
   }
 
+  // Public party screen (for a TV). No sign-in, so before the reveal it shows only numbers and
+  // how many people still have to rate each one: never what an entry is or who brought it.
+  const sm = path.match(/^\/api\/screen\/([A-Za-z]{4})$/);
+  if (sm && method === "GET") return json(res, 200, screen(getParty(sm[1])));
+
   const me = profiles.current(req)?.id;
   if (!me) throw fail(401, "Pick a name first");
 
@@ -176,7 +217,7 @@ async function handleApi(req, res, url) {
     const b = await readJson(req);
     if (Object.keys(data.parties).length >= MAX_PARTIES) throw fail(503, "Too many parties right now");
     const p = {
-      code: newPartyCode(), name: text(b.name, 50, "Party name"), theme: text(b.theme, 40),
+      code: newPartyCode(), name: text(b.name, 50, "Party name"), theme: text(b.theme, 40), maxPerPerson: perPerson(b.maxPerPerson),
       hostId: me, created: new Date().toISOString(), phase: "bring", members: [me], items: [], ratings: {},
     };
     data.parties[p.code] = p;
@@ -206,8 +247,10 @@ async function handleApi(req, res, url) {
   if (sub === "" && method === "PUT") {
     needHost();
     const b = await readJson(req);
-    p.name = text(b.name, 50, "Party name");
-    p.theme = text(b.theme, 40);
+    if ("name" in b) p.name = text(b.name, 50, "Party name");
+    if ("theme" in b) p.theme = text(b.theme, 40);
+    // Lowering the limit keeps entries already made; it only stops new ones.
+    if ("maxPerPerson" in b) p.maxPerPerson = perPerson(b.maxPerPerson);
     return done();
   }
 
@@ -234,6 +277,10 @@ async function handleApi(req, res, url) {
     needMember();
     if (p.phase !== "bring") throw fail(400, "Entries are closed. Ask the host to reopen them.");
     if (p.items.length >= MAX_ITEMS) throw fail(400, "This party has enough entries");
+    const limit = p.maxPerPerson;
+    if (limit && p.items.filter((it) => it.ownerId === me).length >= limit) {
+      throw fail(400, `The host set a limit of ${limit} ${limit === 1 ? "entry" : "entries"} per person`);
+    }
     const b = await readJson(req);
     p.items.push({ id: randomUUID(), ownerId: me, label: text(b.label, 60, "What it is"), notes: text(b.notes, 200), number: null });
     return done();
