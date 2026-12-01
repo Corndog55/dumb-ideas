@@ -10,6 +10,10 @@ Blind Tasting: host a tasting party for beer, food, or anything else. Served at 
 
 `#/tv/<CODE>` is a public, read-only screen for casting to a TV ("Open the TV screen" on the party page). It needs no sign-in and updates every 3 seconds. Before tasting it shows the join code and who has registered. During tasting it shows each number with how many people still have to rate it; once every score is in it tells the host to reveal when ready. Before the reveal it never shows what an entry is or who brought it. At the reveal it counts up from last place to the winner.
 
+## Sharing
+
+After the reveal, everyone who rated gets "Share my scores" and the host gets "Share the results". Each makes a 1080x1350 picture in the browser (`app/public/share.js`) and opens the phone's share sheet, so it can go to any app. Where a browser can't share files, the picture downloads instead. Nothing is shared before the reveal.
+
 The host can reopen entries during the tasting (existing numbers stay the same), go back from the reveal to the tasting, or delete the party.
 
 ## Profiles
