@@ -6,6 +6,7 @@ One-off ideas, each served from one Windows computer at `https://<name>.almostce
 
 - `apps/<name>/` holds one idea: a `docker-compose.yml`, an `app/` folder, and a `Caddyfile` site block.
 - `apps/_common.yml` holds settings every app shares (restart policy, log size cap, healthcheck on `/api/health`). Each app's compose file extends it.
+- `shared/profiles/` is an opt-in profile system (name plus sign-in code) that apps can copy in. Each app keeps its own profiles. See its README.
 - `proxy/landing/index.html` is the landing page at `https://almostcertian.com`. Caddy serves it as a static file.
 - `proxy/` runs Cloudflare Tunnel and Caddy in Docker. The tunnel brings traffic in with no open ports on the home network. Cloudflare handles HTTPS. Caddy routes each subdomain to its app.
 - A scheduled task checks GitHub every minute. When `main` changes, it pulls and rebuilds (`scripts/deploy.ps1`). Nothing on GitHub can reach into the computer.

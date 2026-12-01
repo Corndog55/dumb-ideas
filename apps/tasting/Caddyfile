@@ -1,0 +1,3 @@
+http://tasting.{$DOMAIN} {
+	reverse_proxy tasting-app:3000
+}

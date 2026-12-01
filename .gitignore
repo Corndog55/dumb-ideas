@@ -6,3 +6,4 @@ deploy.log.old
 .deploy-ok
 .deploy-failed
 apps/workout/app/data/
+apps/tasting/app/data/
