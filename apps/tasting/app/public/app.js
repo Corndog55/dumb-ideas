@@ -444,7 +444,19 @@ function drawBring(p) {
   });
   labelIn.addEventListener("keydown", (e) => e.key === "Enter" && add());
 
+  // Rating only opens once the host starts the tasting; say so up top so nobody hunts for it.
+  const startNow = act(async () => setParty(await api(`/api/parties/${p.code}/start`, { method: "POST" })));
+  const next = h("div", { class: "label-me next-step" },
+    h("b", {}, "Step 1: add what you brought."),
+    p.isHost
+      ? [
+          ` Rating opens for everyone when you start the tasting${p.itemCount < 2 ? " (needs at least 2 entries)" : ""}.`,
+          h("button", { class: "btn primary wide", style: "margin-top:10px", disabled: p.itemCount < 2, onclick: startNow }, `Start tasting (${p.itemCount} ${p.itemCount === 1 ? "entry" : "entries"})`),
+        ]
+      : ` Rating opens when ${p.hostName} starts the tasting. This page switches to the rating screen by itself.`,
+  );
   return h("div", {},
+    next,
     h("div", { class: "card" },
       h("h2", {}, "What did you bring?"),
       h("p", { class: "muted small" }, "Only you can see this until the reveal. When tasting starts you'll get a number to put on it."),
