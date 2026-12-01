@@ -3,7 +3,8 @@ const main = document.getElementById("main");
 const meBtn = document.getElementById("me");
 const toastEl = document.getElementById("toast");
 
-let me = null; // { id, name }
+let me = null; // { id, name, avatar }
+let avatarChoices = { emojis: [], colors: [] }; // from the server, for the avatar maker
 let party = null; // current party view from the server
 let partyJson = ""; // last party response, to skip redraws when nothing changed
 let pollTimer = null;
@@ -57,8 +58,22 @@ function act(fn) {
   };
 }
 
+// An avatar image; url comes from the server (it changes whenever the avatar does).
+function av(url, size = 28) {
+  return h("img", { class: "avatar", src: url, alt: "", width: size, height: size, loading: "lazy" });
+}
+
+function drawMeBtn() {
+  meBtn.replaceChildren(av(me.avatar, 26), h("span", {}, me.name));
+}
+
 const PHASES = [["bring", "Bring"], ["taste", "Taste"], ["reveal", "Reveal"]];
 const MEDALS = ["🥇", "🥈", "🥉"];
+const LIMITS = [null, 1, 2, 3, 4, 5];
+const limitText = (n) => (n ? `${n} ${n === 1 ? "entry" : "entries"} each` : "No limit");
+function limitSelect(value) {
+  return h("select", {}, LIMITS.map((n) => h("option", { value: n ?? "", selected: (value ?? null) === n }, limitText(n))));
+}
 const fmtAvg = (n) => (n == null ? "–" : n.toFixed(1));
 
 // ---------- routing ----------
@@ -69,8 +84,12 @@ function route() {
   party = null;
   partyJson = "";
   closeSheet();
+  stopTv();
+  const tv = location.hash.match(/^#\/tv\/([A-Za-z]{4})$/);
+  document.body.classList.toggle("tv", Boolean(tv));
+  if (tv) return openTv(tv[1].toUpperCase()); // the TV screen needs no profile
   meBtn.hidden = !me;
-  if (me) meBtn.textContent = `👤 ${me.name}`;
+  if (me) drawMeBtn();
   if (!me) return renderWelcome();
   const m = location.hash.match(/^#\/p\/([A-Za-z]{4})$/);
   if (m) return openParty(m[1].toUpperCase());
@@ -92,7 +111,7 @@ function renderWelcome() {
       const r = await api("/api/profile", { method: "POST", body: { name: nameIn.value } });
       me = r.profile;
       route();
-      toast("You're in. Your sign-in code is under your name.");
+      openProfileSheet(true);
     } catch (e) {
       err.textContent = e.message;
     }
@@ -137,21 +156,77 @@ function renderWelcome() {
   nameIn.focus();
 }
 
-async function openProfileSheet() {
+async function saveAvatar(body) {
+  me = (await api("/api/profile/avatar", { method: "PUT", body })).profile;
+  drawMeBtn();
+  refreshCurrent();
+}
+
+// Square-crops and shrinks a picked photo in the browser, so only a small JPEG is uploaded.
+async function photoToJpeg(file) {
+  const img = await createImageBitmap(file).catch(() => null);
+  if (!img) throw new Error("Couldn't read that picture. Try a JPEG or PNG.");
+  const side = Math.min(img.width, img.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 192;
+  canvas.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 192, 192);
+  for (const q of [0.85, 0.7, 0.55, 0.4]) {
+    const url = canvas.toDataURL("image/jpeg", q);
+    if (url.length < 60_000) return url;
+  }
+  throw new Error("That picture is too detailed. Try another.");
+}
+
+function avatarEditor() {
+  const preview = h("div", { class: "av-preview" }, av(me.avatar, 88));
+  const show = () => preview.replaceChildren(av(me.avatar, 88));
+  let color = avatarChoices.colors[0];
+  const colorRow = h("div", { class: "av-colors" }, avatarChoices.colors.map((c) =>
+    h("button", { class: "av-color", style: `background:${c}`, "aria-label": `Color ${c}`, onclick: (e) => {
+      color = c;
+      colorRow.querySelectorAll(".av-color").forEach((x) => x.classList.toggle("on", x === e.currentTarget));
+      emojiGrid.querySelectorAll(".av-emoji").forEach((x) => (x.style.background = c));
+    } })));
+  colorRow.firstChild?.classList.add("on");
+  const emojiGrid = h("div", { class: "av-emojis" }, avatarChoices.emojis.map((e) =>
+    h("button", { class: "av-emoji", style: `background:${color}`, onclick: act(async () => {
+      await saveAvatar({ emoji: e, color });
+      show();
+    }) }, e)));
+  const file = h("input", { type: "file", accept: "image/*", hidden: true });
+  file.addEventListener("change", act(async () => {
+    if (!file.files[0]) return;
+    await saveAvatar({ photo: await photoToJpeg(file.files[0]) });
+    file.value = "";
+    show();
+    toast("Photo saved");
+  }));
+  return h("div", {},
+    h("div", { class: "row" }, preview, h("div", { class: "grow stack" },
+      h("button", { class: "btn wide", onclick: () => file.click() }, "📷 Use a photo"),
+      h("div", { class: "muted small" }, "Or make one: pick a color, then tap an emoji."),
+    ), file),
+    colorRow,
+    emojiGrid,
+  );
+}
+
+async function openProfileSheet(isNew = false) {
   const nameIn = h("input", { type: "text", maxlength: 30, value: me.name });
   const codeBox = h("p", { class: "codechip", style: "display:inline-block;font-size:1.3rem" }, "…");
   showSheet(
-    h("h2", {}, "Your profile"),
+    h("h2", {}, isNew ? `Welcome, ${me.name}! Pick an avatar` : "Your profile"),
+    avatarEditor(),
     h("label", { class: "lbl" }, "Name"),
     h("div", { class: "row" }, h("div", { class: "grow" }, nameIn),
       h("button", { class: "btn", onclick: act(async () => {
         me = (await api("/api/profile", { method: "PUT", body: { name: nameIn.value } })).profile;
-        meBtn.textContent = `👤 ${me.name}`;
+        drawMeBtn();
         toast("Name saved");
         closeSheet();
         refreshCurrent();
       }) }, "Save")),
-    h("label", { class: "lbl" }, "Sign-in code"),
+    h("label", { class: "lbl" }, isNew ? "Your sign-in code (you can find it later under your name)" : "Sign-in code"),
     codeBox,
     h("p", { class: "muted small" }, "Use this code to sign in as you on another phone or computer. Keep it to yourself; anyone with it can sign in as you here."),
     h("div", { class: "row" },
@@ -198,6 +273,7 @@ document.addEventListener("keydown", (e) => e.key === "Escape" && closeSheet());
 async function renderHome() {
   const nameIn = h("input", { type: "text", maxlength: 50, placeholder: "Friday beer night" });
   const themeIn = h("input", { type: "text", maxlength: 40, placeholder: "Beer, cheese, hot sauce…" });
+  const limitIn = limitSelect(null);
   const hostErr = h("p", { class: "err" });
   const joinIn = h("input", { type: "text", class: "code", maxlength: 4, placeholder: "ABCD", autocomplete: "off" });
   const joinErr = h("p", { class: "err" });
@@ -221,10 +297,11 @@ async function renderHome() {
       h("h2", {}, "Host a party"),
       h("label", { class: "lbl" }, "Party name"), nameIn,
       h("label", { class: "lbl" }, "What are you tasting? (optional)"), themeIn,
+      h("label", { class: "lbl" }, "How many can each person bring?"), limitIn,
       h("button", { class: "btn primary wide", style: "margin-top:12px", onclick: act(async () => {
         hostErr.textContent = "";
         try {
-          const p = await api("/api/parties", { method: "POST", body: { name: nameIn.value, theme: themeIn.value } });
+          const p = await api("/api/parties", { method: "POST", body: { name: nameIn.value, theme: themeIn.value, maxPerPerson: limitIn.value || null } });
           location.hash = `#/p/${p.code}`;
         } catch (e) {
           hostErr.textContent = e.message;
@@ -349,6 +426,7 @@ function drawInvite(p) {
 function memberList(p, show) {
   return h("div", { class: "card" }, p.members.map((m) =>
     h("div", { class: "list-item" },
+      av(m.avatar),
       h("div", { class: "grow" }, m.name, m.id === me.id ? h("span", { class: "muted" }, " (you)") : null, m.host ? h("span", { class: "muted" }, " · host") : null),
       show(m),
     )));
@@ -356,6 +434,7 @@ function memberList(p, show) {
 
 function drawBring(p) {
   const mine = p.items;
+  const atLimit = p.maxPerPerson != null && mine.length >= p.maxPerPerson;
   const labelIn = h("input", { type: "text", maxlength: 60, placeholder: p.theme ? `Which ${p.theme.toLowerCase()}?` : "What is it?" });
   const notesIn = h("textarea", { maxlength: 200, placeholder: "Notes for the reveal (optional): where it's from, price, story" });
   const add = act(async () => {
@@ -374,9 +453,14 @@ function drawBring(p) {
           h("div", { class: "grow" }, h("div", {}, it.number ? `#${it.number} · ` : "", it.label), it.notes ? h("div", { class: "sub" }, it.notes) : null),
           h("button", { class: "btn small", onclick: () => editItemSheet(p, it) }, "Edit"),
         )),
-      h("label", { class: "lbl" }, mine.length ? "Add another" : "Your entry"), labelIn,
-      h("div", { style: "margin-top:8px" }, notesIn),
-      h("button", { class: "btn primary wide", style: "margin-top:8px", onclick: add }, "Add entry"),
+      atLimit
+        ? h("p", { class: "muted small" }, `The host set a limit of ${limitText(p.maxPerPerson).replace(" each", "")} per person. Edit or remove one to swap it.`)
+        : [
+            h("label", { class: "lbl" }, mine.length ? "Add another" : "Your entry"), labelIn,
+            h("div", { style: "margin-top:8px" }, notesIn),
+            h("button", { class: "btn primary wide", style: "margin-top:8px", onclick: add }, "Add entry"),
+            p.maxPerPerson ? h("p", { class: "muted small center" }, `Up to ${limitText(p.maxPerPerson)}.`) : null,
+          ],
     ),
     drawInvite(p),
     h("h2", {}, `Who's here (${p.members.length}) · ${p.itemCount} ${p.itemCount === 1 ? "entry" : "entries"}`),
@@ -472,7 +556,7 @@ function drawReveal(p) {
           h("div", { class: "rank" }, it.avg != null && rank <= 3 ? MEDALS[rank - 1] : String(rank), h("small", {}, `#${it.number}`)),
           h("div", {},
             h("div", { class: "what" }, it.label),
-            h("div", { class: "muted small" }, `brought by ${it.mine ? "you" : it.owner}`),
+            h("div", { class: "muted small by" }, av(it.ownerAvatar, 20), `brought by ${it.mine ? "you" : it.owner}`),
             it.notes ? h("div", { class: "small", style: "margin-top:4px" }, it.notes) : null,
           ),
           h("div", { class: "avg" }, fmtAvg(it.avg), h("small", {}, `${it.count} ${it.count === 1 ? "vote" : "votes"}`)),
@@ -480,7 +564,7 @@ function drawReveal(p) {
         it.ratings.length
           ? h("details", { class: "scores-list" },
               h("summary", {}, "Everyone's scores"),
-              it.ratings.map((r) => h("div", { class: "score-line" }, h("b", {}, r.score), h("span", {}, r.me ? "You" : r.name, r.note ? h("span", { class: "note" }, ` · ${r.note}`) : null))),
+              it.ratings.map((r) => h("div", { class: "score-line" }, h("b", {}, r.score), av(r.avatar, 22), h("span", {}, r.me ? "You" : r.name, r.note ? h("span", { class: "note" }, ` · ${r.note}`) : null))),
             )
           : null,
       );
@@ -491,7 +575,14 @@ function drawReveal(p) {
 function drawHostTools(p) {
   const tools = [];
   if (p.phase === "bring") {
+    const limitIn = limitSelect(p.maxPerPerson);
+    limitIn.addEventListener("change", act(async () => {
+      setParty(await api(`/api/parties/${p.code}`, { method: "PUT", body: { maxPerPerson: limitIn.value || null } }));
+      drawParty();
+      toast(`Entries per person: ${limitText(party.maxPerPerson).replace(" each", "")}`);
+    }));
     tools.push(
+      h("label", { class: "lbl" }, "Entries per person"), limitIn,
       h("button", { class: "btn primary wide", disabled: p.itemCount < 2, onclick: act(async () => setParty(await api(`/api/parties/${p.code}/start`, { method: "POST" }))) }, "Start tasting"),
       h("p", { class: "muted small center" }, p.itemCount < 2 ? "Needs at least 2 entries." : "Closes entries and hands out numbers. Everyone sees the number for their own entry."),
     );
@@ -527,15 +618,16 @@ function drawHostTools(p) {
     await api(`/api/parties/${p.code}`, { method: "DELETE" });
     location.hash = "#/";
   }));
-  return h("div", { class: "card stack" }, h("h2", {}, "Host controls"), ...tools, h("div", { class: "row", style: "justify-content:center" }, delBtn));
+  return h("div", { class: "card stack" }, h("h2", {}, "Host controls"), tvLink(p), ...tools, h("div", { class: "row", style: "justify-content:center" }, delBtn));
 }
 
 function drawGuestTools(p) {
-  if (p.phase === "reveal") return h("p", { class: "center" }, h("a", { href: "#/" }, "Back to your parties"));
+  if (p.phase === "reveal") return h("div", { class: "stack center", style: "margin-top:16px" }, tvLink(p), h("a", { href: "#/" }, "Back to your parties"));
   const wait = p.phase === "bring" ? `Waiting for ${p.hostName} to start the tasting.` : p.allDone ? `Everyone's done. Waiting for ${p.hostName} to reveal.` : null;
   const canLeave = p.phase === "bring" || !p.members.find((m) => m.id === me.id)?.brought;
   return h("div", { class: "stack center", style: "margin-top:16px" },
     wait ? h("p", { class: "muted" }, wait) : null,
+    tvLink(p),
     canLeave
       ? h("button", { class: "btn ghost small", onclick: act(async () => {
           await api(`/api/parties/${p.code}/leave`, { method: "POST" });
@@ -545,10 +637,148 @@ function drawGuestTools(p) {
   );
 }
 
+function tvLink(p) {
+  return h("a", { class: "btn wide tvlink", href: `#/tv/${p.code}`, target: "_blank", rel: "noopener" }, "📺 Open the TV screen");
+}
+
+// ---------- TV screen ----------
+// Public, read-only party screen meant to be cast to a TV. Polls every 3 seconds.
+
+let tvTimer = null;
+let tvJson = "";
+let tvRevealTimer = null;
+let tvShown = 0; // how many results are showing during the reveal countdown
+let wakeLock = null;
+
+function stopTv() {
+  clearInterval(tvTimer);
+  clearTimeout(tvRevealTimer);
+  tvTimer = tvRevealTimer = null;
+  tvJson = "";
+  tvShown = 0;
+  wakeLock?.release().catch(() => {});
+  wakeLock = null;
+}
+
+async function keepAwake() {
+  try {
+    if (!wakeLock && navigator.wakeLock && !document.hidden) {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => (wakeLock = null));
+    }
+  } catch { /* not allowed; the TV may dim */ }
+}
+
+async function openTv(code) {
+  main.replaceChildren(h("p", { class: "tv-wait" }, "Loading…"));
+  const tick = async () => {
+    try {
+      const s = await api(`/api/screen/${code}`);
+      const j = JSON.stringify(s);
+      if (j !== tvJson) {
+        const prev = tvJson ? JSON.parse(tvJson) : null;
+        tvJson = j;
+        drawTv(s, prev);
+      }
+    } catch (e) {
+      if (!tvJson) main.replaceChildren(h("p", { class: "tv-wait" }, e.message));
+    }
+    keepAwake();
+  };
+  await tick();
+  tvTimer = setInterval(tick, 3000);
+}
+
+function tvJoin(s) {
+  return h("div", { class: "tv-join" },
+    h("img", { src: `/api/qr?code=${s.code}`, alt: "" }),
+    h("div", {}, h("div", { class: "tv-dim" }, `Join at ${location.host}`), h("div", { class: "tv-code" }, s.code)),
+  );
+}
+
+function drawTv(s, prev) {
+  const head = h("header", { class: "tv-head" },
+    h("div", {},
+      h("div", { class: "tv-title" }, s.name),
+      h("div", { class: "tv-dim" }, [s.theme, `hosted by ${s.hostName}`].filter(Boolean).join(" · ")),
+    ),
+    s.phase !== "reveal" ? tvJoin(s) : null,
+  );
+  let body;
+  if (s.phase === "bring") {
+    body = h("section", {},
+      h("div", { class: "tv-big" }, `${s.itemCount} ${s.itemCount === 1 ? "entry" : "entries"} so far`),
+      h("div", { class: "tv-dim tv-sub" }, "Register what you brought on your phone. Tasting starts soon.", s.maxPerPerson ? ` Up to ${limitText(s.maxPerPerson)}.` : ""),
+      h("div", { class: "tv-guests" }, s.guests.map((g) => h("span", { class: g.brought ? "on" : "" }, av(g.avatar, 40), g.brought ? `✓ ${g.name}` : g.name))),
+    );
+  } else if (s.phase === "taste") {
+    const banner = s.allDone
+      ? h("div", { class: "tv-banner" }, h("div", {}, "🎉 All scores are in!"), h("div", { class: "tv-banner-sub" }, `${s.hostName}, reveal when you're ready.`))
+      : h("div", { class: "tv-progress" },
+          h("div", { class: "tv-dim" }, `${s.doneCount} of ${s.people} people done`),
+          h("div", { class: "bar" }, h("span", { style: `width:${s.people ? (100 * s.doneCount) / s.people : 0}%` })),
+        );
+    body = h("section", {},
+      banner,
+      h("div", { class: "tv-tiles" }, s.items.map((it) =>
+        h("div", { class: `tv-tile${it.left === 0 ? " done" : ""}` },
+          h("div", { class: "n" }, `#${it.number}`),
+          h("div", { class: "left" }, it.left === 0 ? "✓ all in" : `${it.left} left to rate`),
+        ))),
+    );
+  } else {
+    // Count up from last place to first, one every few seconds. A screen that was already
+    // showing the reveal (or opened late) just shows everything.
+    const fresh = prev && prev.phase !== "reveal";
+    if (!fresh && !tvRevealTimer) tvShown = s.items.length;
+    body = h("section", { id: "tv-results" });
+    main.replaceChildren(head, body);
+    drawTvResults(s);
+    if (fresh) {
+      clearTimeout(tvRevealTimer);
+      tvShown = 0;
+      const step = () => {
+        tvShown++;
+        drawTvResults(s);
+        if (tvShown < s.items.length) tvRevealTimer = setTimeout(step, tvShown === s.items.length - 1 ? 5000 : 3500);
+        else tvRevealTimer = null;
+      };
+      tvRevealTimer = setTimeout(step, 2500);
+    }
+    return;
+  }
+  main.replaceChildren(head, body);
+}
+
+function drawTvResults(s) {
+  const box = document.getElementById("tv-results");
+  if (!box) return;
+  const n = s.items.length;
+  const showing = s.items.slice(n - tvShown); // the bottom tvShown places
+  let rank = 0;
+  let lastAvg;
+  const ranks = s.items.map((it, i) => (it.avg !== lastAvg ? ((lastAvg = it.avg), (rank = i + 1)) : rank));
+  box.replaceChildren(
+    h("div", { class: "tv-big" }, tvShown >= n ? "The results" : tvShown === n - 1 ? "And the winner is…" : "Counting up from last place…"),
+    h("div", { class: `tv-results${n > 4 ? " many" : ""}` }, showing.map((it) => {
+      const r = ranks[s.items.indexOf(it)];
+      return h("div", { class: `tv-result${r === 1 && it.avg != null ? " first" : ""}` },
+        h("div", { class: "rank" }, it.avg != null && r <= 3 ? MEDALS[r - 1] : String(r)),
+        h("div", { class: "num" }, `#${it.number}`),
+        h("div", { class: "what" }, h("div", {}, it.label), h("div", { class: "tv-dim by" }, av(it.ownerAvatar, 48), `brought by ${it.owner}`)),
+        h("div", { class: "avg" }, fmtAvg(it.avg), h("small", {}, it.ratings.map((x) => x.score).join(" · "))),
+      );
+    })),
+    tvShown < n ? h("button", { class: "btn ghost small", onclick: () => { clearTimeout(tvRevealTimer); tvRevealTimer = null; tvShown = n; drawTvResults(s); } }, "Show all") : null,
+  );
+}
+
 // ---------- start ----------
 
 try {
-  me = (await api("/api/profile")).profile;
+  const r = await api("/api/profile");
+  me = r.profile;
+  avatarChoices = { emojis: r.emojis || [], colors: r.colors || [] };
 } catch {
   me = null;
 }
