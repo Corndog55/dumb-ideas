@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>San Diego Weather</title>
+<meta name="description" content="Calm, hour-by-hour rain and wind for San Diego.">
+<meta name="theme-color" content="#eef2f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151b1f" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌦️</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-tone="calm">
+<main>
+  <header>
+    <div class="top">
+      <h1>San Diego weather</h1>
+      <button id="refresh" type="button" aria-label="Refresh">↻</button>
+    </div>
+    <label class="place">
+      <span class="sr">Location</span>
+      <select id="place"></select>
+    </label>
+    <p id="status" class="status" aria-live="polite">Loading the forecast…</p>
+  </header>
+
+  <section id="alerts" aria-label="Weather alerts"></section>
+
+  <section class="card summary" aria-label="Summary">
+    <div class="now">
+      <span id="now-icon" class="now-icon">🌤️</span>
+      <span id="now-temp" class="now-temp">–</span>
+      <span id="now-sky" class="now-sky"></span>
+    </div>
+    <p id="headline" class="headline"></p>
+    <div class="cols">
+      <div>
+        <h2>💧 Rain</h2>
+        <ul id="rain-lines"></ul>
+      </div>
+      <div>
+        <h2>🍃 Wind <span id="wind-level" class="pill"></span></h2>
+        <ul id="wind-lines"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Next 48 hours">
+    <h2>Next 48 hours</h2>
+    <div id="charts" class="charts">
+      <p class="chart-title">Rain per hour (inches), with chance of rain below</p>
+      <svg id="rain-chart" role="img" aria-label="Rain per hour for the next 48 hours"></svg>
+      <p class="chart-title">Wind and gusts (mph)</p>
+      <svg id="wind-chart" role="img" aria-label="Wind speed and gusts for the next 48 hours"></svg>
+      <div id="tip" class="tip" hidden></div>
+    </div>
+    <p class="hint">Touch or hover a chart to see that hour.</p>
+  </section>
+
+  <section class="card" aria-label="Hour by hour">
+    <h2>Hour by hour</h2>
+    <p class="legend">Rain: chance, then amount in inches. Wind: arrow shows where it's blowing, then speed and gusts (g) in mph.</p>
+    <div id="hours"></div>
+    <button id="more-hours" type="button" class="more"></button>
+  </section>
+
+  <section class="card" aria-label="Seven days">
+    <h2>7 days</h2>
+    <table class="days"><tbody id="days"></tbody></table>
+  </section>
+
+  <footer>
+    Forecast from <a href="https://open-meteo.com/">Open-Meteo</a>. Alerts from the
+    <a href="https://www.weather.gov/sgx/">National Weather Service, San Diego</a>.
+    Updates every 10 minutes while this page is open.
+  </footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
