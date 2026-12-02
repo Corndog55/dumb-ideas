@@ -1,0 +1,3 @@
+http://weather.{$DOMAIN} {
+	reverse_proxy weather-app:3000
+}

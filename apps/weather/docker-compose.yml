@@ -1,0 +1,13 @@
+services:
+  app:
+    extends:
+      file: ../_common.yml
+      service: app
+    build: ./app
+    container_name: weather-app
+    networks:
+      - web
+
+networks:
+  web:
+    external: true
