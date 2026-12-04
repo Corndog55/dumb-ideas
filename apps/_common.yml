@@ -7,7 +7,7 @@ services:
     init: true
     environment:
       - NODE_ENV=production
-    # deploy.ps1 uses this label to clean up apps whose folder was deleted.
+    # deploy.sh uses this label to clean up apps whose folder was deleted.
     labels:
       - dumb-ideas.app=true
     # Cap container logs at 3 x 5 MB so they can't fill the disk.
@@ -16,7 +16,7 @@ services:
       options:
         max-size: 5m
         max-file: "3"
-    # Shows healthy/unhealthy in Docker Desktop. Every app serves /api/health.
+    # Shows healthy/unhealthy in docker ps. Every app serves /api/health.
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 1m
