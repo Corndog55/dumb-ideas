@@ -1,5 +1,6 @@
 # Runs on the Windows server. Pulls main and brings every app up.
-# The "dumb-ideas-deploy" scheduled task calls this every minute.
+# The "dumb-ideas-deploy" scheduled task calls this every minute and at sign-in.
+# It starts Docker Desktop if needed and restarts stopped containers after a reboot.
 # It deploys when main has a commit that has not deployed cleanly yet.
 # A failed deploy retries every 15 minutes until it works or main changes.
 # Run by hand with -Force to deploy now, even if nothing changed.
@@ -12,9 +13,41 @@ $log = Join-Path $root "deploy.log"
 $okFile = Join-Path $root ".deploy-ok"         # last commit that deployed with no errors
 $failFile = Join-Path $root ".deploy-failed"   # last commit that failed, and when (file time)
 
-# Docker Desktop can take a few minutes to start after sign-in. Try again next minute.
+# Docker Desktop can take a few minutes to start after sign-in. Start it if it is not
+# running (after a reboot), then try again next minute.
 docker info *> $null
-if ($LASTEXITCODE -ne 0) { exit 0 }
+if ($LASTEXITCODE -ne 0) {
+  $dockerExe = Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe"
+  if ((Test-Path $dockerExe) -and -not (Get-Process "Docker Desktop" -ErrorAction SilentlyContinue)) {
+    Start-Process $dockerExe
+  }
+  exit 0
+}
+
+# After a reboot or crash, start any stopped app or proxy container, even if main has not
+# changed. Containers restart on their own (restart: unless-stopped); this catches the rest.
+# Only projects that already have containers: a new or never-built app waits for a deploy.
+$known = @("proxy") + (Get-ChildItem apps -Directory | Where-Object { -not $_.Name.StartsWith("_") }).Name
+function Get-Projects($psArgs) {
+  docker ps @psArgs --format "{{.Labels}}" |
+    ForEach-Object { if ($_ -match 'com\.docker\.compose\.project=([^,]+)') { $Matches[1] } } | Sort-Object -Unique
+}
+$stopped = @(Get-Projects @("-a", "--filter", "status=exited", "--filter", "status=created") |
+  Where-Object { $known -contains $_ })
+if ($stopped.Count -gt 0) {
+  Start-Transcript -Path $log -Append | Out-Null
+  try {
+    Write-Output "$(Get-Date -Format s) Starting stopped containers: $($stopped -join ', ')"
+    if (-not (docker network ls -q --filter "name=^web$")) { docker network create web | Out-Null }
+    foreach ($name in $stopped) {
+      $file = if ($name -eq "proxy") { "proxy/docker-compose.yml" } else { "apps/$name/docker-compose.yml" }
+      docker compose -p $name -f $file up -d --no-build
+      if ($LASTEXITCODE -ne 0) { Write-Output "!! $name did not start" }
+    }
+  } finally {
+    Stop-Transcript | Out-Null
+  }
+}
 
 git fetch --quiet origin main
 $target = git rev-parse origin/main

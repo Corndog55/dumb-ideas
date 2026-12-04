@@ -52,5 +52,27 @@ Every push and PR runs `.github/workflows/check.yml`. It checks the app layout, 
 4. Run `notepad $HOME\dumb-ideas\proxy\.env` and fill in `DOMAIN` and `TUNNEL_TOKEN`.
 5. Run `powershell -ExecutionPolicy Bypass -File $HOME\dumb-ideas\scripts\deploy.ps1 -Force`.
 6. In Windows power settings, set sleep to Never. The computer must stay signed in for Docker Desktop to run.
+7. Turn on automatic sign-in so a restart (including a Windows Update restart) brings the sites back with nobody at the keyboard. See "After a restart" below.
+
+### After a restart
+
+Docker Desktop only runs while someone is signed in to Windows. Once the server account signs in:
+
+- The `dumb-ideas-deploy` task runs at sign-in and every minute after.
+- If Docker Desktop is not running, the task starts it.
+- Every container has `restart: unless-stopped`, so Docker brings them back once it is up.
+- The task also starts any app or proxy container that is still stopped, even if `main` has not changed. To take an app offline for good, delete its folder; stopping its container in Docker Desktop only lasts until the next minute.
+
+The sites are back within about 3 minutes of sign-in. To get there with nobody at the keyboard, set up automatic sign-in once, from PowerShell:
+
+```
+winget install --id Microsoft.Sysinternals.Autologon -e
+# open a new PowerShell window, then:
+autologon
+```
+
+Enter the server account's password and click Enable. Autologon stores it encrypted, not in plain text. If the computer still stops at the sign-in screen, turn off "For improved security, only allow Windows Hello sign-in" in Settings > Accounts > Sign-in options. Anyone with physical access to the computer gets a signed-in desktop. Locking the screen (Win + L) is fine; the sites keep running.
+
+To bring everything back by hand: `powershell -ExecutionPolicy Bypass -File $HOME\dumb-ideas\scripts\deploy.ps1 -Force`
 
 Secrets live only in `proxy/.env` on the computer. It is git-ignored. Deploy output goes to `deploy.log` (rolls over to `deploy.log.old` at 1 MB).
