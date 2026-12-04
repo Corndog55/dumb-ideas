@@ -37,7 +37,7 @@ Off by default: anyone with the link can see and edit the log. To turn it on, cr
 WORKOUT_PASSCODE=pick-something
 ```
 
-then run `scripts/deploy.ps1 -Force` (or wait for the next commit to main). Each device asks once and remembers it. Delete the file and redeploy to turn it off. After 10 wrong tries an address is locked out for 15 minutes.
+then run `~/dumb-ideas/scripts/deploy.sh --force` in Ubuntu (or wait for the next commit to main). Each device asks once and remembers it. Delete the file and redeploy to turn it off. After 10 wrong tries an address is locked out for 15 minutes.
 
 ## Run it alone
 

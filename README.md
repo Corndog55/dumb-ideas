@@ -8,8 +8,9 @@ One-off ideas, each served from one Windows computer at `https://<name>.almostce
 - `apps/_common.yml` holds settings every app shares (restart policy, log size cap, healthcheck on `/api/health`). Each app's compose file extends it.
 - `shared/profiles/` is an opt-in profile system (name plus sign-in code) that apps can copy in. Each app keeps its own profiles. See its README.
 - `proxy/landing/index.html` is the landing page at `https://almostcertian.com`. Caddy serves it as a static file.
+- Docker Engine runs inside WSL (Ubuntu) on the Windows computer. There is no Docker Desktop. Windows starts Ubuntu at boot, before anyone signs in, so the sites come back on their own after a restart.
 - `proxy/` runs Cloudflare Tunnel and Caddy in Docker. The tunnel brings traffic in with no open ports on the home network. Cloudflare handles HTTPS. Caddy routes each subdomain to its app.
-- A scheduled task checks GitHub every minute. When `main` changes, it pulls and rebuilds (`scripts/deploy.ps1`). Nothing on GitHub can reach into the computer.
+- A systemd timer inside Ubuntu checks GitHub every minute. When `main` changes, it pulls and rebuilds (`scripts/deploy.sh`). It also starts any stopped container. Nothing on GitHub can reach into the computer.
 - One app failing to build doesn't stop the others; it keeps its old container. A deploy with any error retries every 15 minutes until it works. A bad Caddyfile is caught before reload, so Caddy keeps the last good routes. Deleting an app's folder stops its container.
 
 ## New idea
@@ -45,34 +46,30 @@ Every push and PR runs `.github/workflows/check.yml`. It checks the app layout, 
 
 ### Windows computer
 
-1. Open PowerShell (not as admin) and run:
-   `irm https://raw.githubusercontent.com/Corndog55/dumb-ideas/main/scripts/setup.ps1 | iex`
-2. If it installs Docker Desktop, restart, open Docker Desktop once, and run the command again.
-3. In Docker Desktop > Settings > General, turn on "Start Docker Desktop when you sign in".
-4. Run `notepad $HOME\dumb-ideas\proxy\.env` and fill in `DOMAIN` and `TUNNEL_TOKEN`.
-5. Run `powershell -ExecutionPolicy Bypass -File $HOME\dumb-ideas\scripts\deploy.ps1 -Force`.
-6. In Windows power settings, set sleep to Never. The computer must stay signed in for Docker Desktop to run.
-7. Turn on automatic sign-in so a restart (including a Windows Update restart) brings the sites back with nobody at the keyboard. See "After a restart" below.
+The repo and Docker live inside Ubuntu (WSL) at `~/dumb-ideas`. Windows only starts Ubuntu at boot.
+
+1. In PowerShell as administrator: `wsl --install -d Ubuntu`. Restart if asked. Ubuntu opens and asks for a new Linux username and password (used for `sudo` inside Ubuntu only).
+2. In the Ubuntu window:
+   `curl -fsSL https://raw.githubusercontent.com/Corndog55/dumb-ideas/main/scripts/setup-wsl.sh | bash`
+   If it says it turned on systemd, run `wsl --shutdown` in PowerShell, open Ubuntu again, and run it again. It installs Docker Engine, clones the repo, copies `proxy/.env` from an old `C:\Users\<you>\dumb-ideas` copy if there is one (or asks you to fill it in), deploys every app, and turns on the every-minute timer.
+3. Get `scripts/windows-autostart.ps1` (any copy of the repo on C: works) and run it in PowerShell as administrator, signed in as the same Windows user:
+   `powershell -ExecutionPolicy Bypass -File C:\Users\<you>\dumb-ideas\scripts\windows-autostart.ps1`
+   It adds the `dumb-ideas-wsl` task: at startup, with nobody signed in, it starts Ubuntu and keeps it running. No password is stored (logon type S4U, "Do not store password").
+4. In Windows power settings, set sleep to Never.
+
+Moving from Docker Desktop: before step 1, run `scripts/backup-docker-desktop.ps1` while Docker Desktop still runs. It removes the old deploy task and saves app data (tasting, workout) to `C:\Users\<you>\dumb-ideas-backup`. Then uninstall Docker Desktop. Step 2 restores the data.
 
 ### After a restart
 
-Docker Desktop only runs while someone is signed in to Windows. Once the server account signs in:
+Windows starts Ubuntu about a minute after boot. systemd starts Docker, every container comes back (`restart: unless-stopped`), and the deploy timer starts any that did not. The sites are back within about 2 minutes, with nobody signed in.
 
-- The `dumb-ideas-deploy` task runs at sign-in and every minute after.
-- If Docker Desktop is not running, the task starts it.
-- Every container has `restart: unless-stopped`, so Docker brings them back once it is up.
-- The task also starts any app or proxy container that is still stopped, even if `main` has not changed. To take an app offline for good, delete its folder; stopping its container in Docker Desktop only lasts until the next minute.
+Useful commands, in Ubuntu:
 
-The sites are back within about 3 minutes of sign-in. To get there with nobody at the keyboard, set up automatic sign-in once, from PowerShell:
+- `docker ps` shows what is running.
+- `~/dumb-ideas/scripts/deploy.sh --force` deploys now.
+- `tail -n 50 ~/dumb-ideas/deploy.log` shows the last deploys.
+- `systemctl status dumb-ideas-deploy.timer` shows the timer.
 
-```
-winget install --id Microsoft.Sysinternals.Autologon -e
-# open a new PowerShell window, then:
-autologon
-```
+To take an app offline for good, delete its folder. A container stopped by hand starts again within a minute. Don't run `wsl --shutdown` on the server: it stops every site until the `dumb-ideas-wsl` task starts Ubuntu again (within 5 minutes).
 
-Enter the server account's password and click Enable. Autologon stores it encrypted, not in plain text. If the computer still stops at the sign-in screen, turn off "For improved security, only allow Windows Hello sign-in" in Settings > Accounts > Sign-in options. Anyone with physical access to the computer gets a signed-in desktop. Locking the screen (Win + L) is fine; the sites keep running.
-
-To bring everything back by hand: `powershell -ExecutionPolicy Bypass -File $HOME\dumb-ideas\scripts\deploy.ps1 -Force`
-
-Secrets live only in `proxy/.env` on the computer. It is git-ignored. Deploy output goes to `deploy.log` (rolls over to `deploy.log.old` at 1 MB).
+Secrets live only in `~/dumb-ideas/proxy/.env` inside Ubuntu. It is git-ignored. Deploy output goes to `deploy.log` (rolls over to `deploy.log.old` at 1 MB).
