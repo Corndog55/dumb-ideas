@@ -20,7 +20,10 @@ createServer(async (req, res) => {
   const rel = normalize(url.pathname === "/" ? "/index.html" : url.pathname).replace(/^(\.\.[/\\])+/, "");
   try {
     const body = await readFile(join(PUBLIC, rel));
-    res.writeHead(200, { "content-type": TYPES[extname(rel)] || "application/octet-stream" });
+    const headers = { "content-type": TYPES[extname(rel)] || "application/octet-stream" };
+    // Card pictures and sounds rarely change; let phones keep them for a day.
+    if (rel.startsWith("/media/")) headers["cache-control"] = "public, max-age=86400";
+    res.writeHead(200, headers);
     res.end(body);
   } catch {
     res.writeHead(404).end("Not found");
