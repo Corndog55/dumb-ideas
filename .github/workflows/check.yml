@@ -20,6 +20,8 @@ jobs:
           node-version: 22
       - name: App layout and landing page list
         run: node scripts/check.mjs
+      - name: App checks
+        run: for f in apps/*/check-*.mjs; do node "$f" || exit 1; done
       - name: JavaScript syntax
         run: for f in apps/*/app/*.js apps/*/app/public/*.js shared/*/*/*.js; do node --check "$f" || exit 1; done
       - name: Shell syntax
