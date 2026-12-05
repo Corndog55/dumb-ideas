@@ -2,7 +2,7 @@
 // tilt.js and sound effects in audio.js.
 import { DECKS, CATEGORIES } from "./decks.js";
 import { requestMotionPermission, createTiltDetector } from "./tilt.js";
-import { ensureAudio, sound, setSoundEnabled } from "./audio.js";
+import { ensureAudio, sound, setSoundEnabled, loadClip, playClip, stopClip } from "./audio.js";
 
 /* ---------------- SETTINGS ---------------- */
 const TIMER_MIN = 15, TIMER_MAX = 180, TIMER_STEP = 15;
@@ -12,6 +12,7 @@ const TEAM_NAME_MAX = 18;
 const COUNTDOWN_FROM = 3, COUNTDOWN_STEP_MS = 700;
 const REFILL_BELOW = 5;          // start reusing words once fewer than this are unseen
 const NO_SIGNAL_MS = 1500;       // show "no motion signal" if tilt sends nothing this long
+const PRELOAD_AHEAD = 3;         // pictures/sounds fetched ahead of the card that shows them
 const PREFS_KEY = "chinup-prefs", BEST_KEY = "chinup-best";
 
 /* ---------------- STATE ---------------- */
@@ -30,7 +31,8 @@ const state = {
   // round
   wordPool: [],
   wordIndex: 0,
-  currentWord: "",
+  currentCard: null,         // { text, image?, sound? }
+  currentWord: "",           // currentCard.text
   correctWords: [],
   skippedWords: [],
   skipsUsed: 0,
@@ -81,6 +83,36 @@ function escapeHtml(s){
   return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+/* ---------------- CARDS ---------------- */
+// A deck card is plain text or { text, image, sound } with file names in media/<deck key>/.
+function toCard(raw, deckKey){
+  if (typeof raw === "string") return { text: raw };
+  const card = { text: raw.text };
+  if (raw.image) card.image = "media/" + deckKey + "/" + raw.image;
+  if (raw.sound) card.sound = "media/" + deckKey + "/" + raw.sound;
+  return card;
+}
+
+// The picked decks' cards, keyed by text: the same answer can live in several decks; only offer it once.
+function selectedCards(){
+  const cards = new Map();
+  state.selectedDecks.forEach(key => DECKS[key].cards.forEach(raw => {
+    const card = toCard(raw, key);
+    if (!cards.has(card.text)) cards.set(card.text, card);
+  }));
+  return cards;
+}
+
+const isTextOnly = deck => deck.cards.every(c => typeof c === "string");
+
+function deckCountLabel(deck){
+  const n = deck.cards.length;
+  if (isTextOnly(deck)) return n + " words";
+  if (deck.cards.every(c => c.sound)) return n + " sounds";
+  if (deck.cards.every(c => c.image)) return n + " pictures";
+  return n + " cards";
+}
+
 /* ---------------- HOME SCREEN ---------------- */
 const deckGrid = $("deck-grid");
 
@@ -125,7 +157,7 @@ function renderDeckGrid(){
       const chip = document.createElement("div");
       chip.className = "deck-chip" + (d.light ? " light" : "") + (state.selectedDecks.has(key) ? " selected" : "");
       chip.style.background = d.color;
-      chip.innerHTML = '<span class="deck-name">' + escapeHtml(d.label) + '</span><span class="deck-count">' + d.words.length + ' words</span><span class="check">✓</span>';
+      chip.innerHTML = '<span class="deck-name">' + escapeHtml(d.label) + '</span><span class="deck-count">' + deckCountLabel(d) + '</span><span class="check">✓</span>';
       chip.addEventListener("click", () => { toggleDeck(key); renderDeckGrid(); });
       grid.appendChild(chip);
     });
@@ -133,12 +165,6 @@ function renderDeckGrid(){
   });
   renderDeckPickerLabel();
   $("btn-continue").disabled = state.selectedDecks.size === 0;
-}
-
-function selectedWords(){
-  const words = new Set();
-  state.selectedDecks.forEach(key => DECKS[key].words.forEach(w => words.add(w)));
-  return words; // same word can live in several decks; only count it once
 }
 
 function renderDeckPickerLabel(){
@@ -149,7 +175,8 @@ function renderDeckPickerLabel(){
   }
   const names = [...state.selectedDecks].map(key => DECKS[key].label)
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  labelEl.textContent = "Picked Decks (" + selectedWords().size + " words): " + names.join(", ");
+  const unit = [...state.selectedDecks].every(key => isTextOnly(DECKS[key])) ? " words" : " cards";
+  labelEl.textContent = "Picked Decks (" + selectedCards().size + unit + "): " + names.join(", ");
 }
 
 $("btn-select-all").addEventListener("click", () => {
@@ -161,7 +188,16 @@ $("btn-clear-all").addEventListener("click", () => {
   renderDeckGrid();
 });
 
-$("btn-help").addEventListener("click", () => show("screen-help"));
+$("btn-help").addEventListener("click", () => { renderCredits(); show("screen-help"); });
+
+// Picture and sound decks list where their media came from, on the help screen.
+function renderCredits(){
+  const decks = Object.values(DECKS).filter(d => d.credit);
+  $("credits").hidden = !decks.length;
+  $("credits-list").innerHTML = decks.map(d =>
+    '<li><strong>' + escapeHtml(d.label) + ':</strong> <a href="' + escapeHtml(d.credit.url) + '" target="_blank" rel="noopener">' + escapeHtml(d.credit.text) + '</a></li>'
+  ).join("");
+}
 $("btn-help-back").addEventListener("click", () => show("screen-home"));
 
 const soundBtn = $("btn-sound");
@@ -355,11 +391,11 @@ function startCountdown(){
   }, COUNTDOWN_STEP_MS);
 }
 
-/* ---------------- WORD POOL ---------------- */
-// Shuffled words from the picked decks that haven't been shown yet this visit.
+/* ---------------- CARD POOL ---------------- */
+// Shuffled cards from the picked decks that haven't been shown yet this visit.
 function buildPool(){
-  const all = [...selectedWords()];
-  let available = all.filter(w => !state.usedWords.has(w));
+  const all = [...selectedCards().values()];
+  let available = all.filter(c => !state.usedWords.has(c.text));
   if (available.length < REFILL_BELOW) {
     state.usedWords.clear();
     available = all.slice();
@@ -373,7 +409,10 @@ function buildPool(){
 
 /* ---------------- ROUND ---------------- */
 const flashLayer = $("flash-layer");
+const wordStage = $("word-stage");
 const wordTextEl = $("word-text");
+const cardImageEl = $("card-image");
+const replayBtn = $("btn-replay");
 const gameScoreEl = $("game-score");
 const gameTimerEl = $("game-timer");
 const progressFill = $("progress-fill");
@@ -432,15 +471,50 @@ function showWord(){
     state.wordPool = buildPool();
     state.wordIndex = 0;
   }
-  state.currentWord = state.wordPool[state.wordIndex];
-  wordTextEl.textContent = state.currentWord;
-  state.usedWords.add(state.currentWord);
+  const card = state.wordPool[state.wordIndex];
+  state.currentCard = card;
+  state.currentWord = card.text;
+  state.usedWords.add(card.text);
+
+  stopClip();
+  wordStage.classList.toggle("media", Boolean(card.image || card.sound));
+  wordTextEl.textContent = card.text;
+  cardImageEl.hidden = !card.image;
+  if (card.image) {
+    cardImageEl.src = card.image;
+    cardImageEl.alt = card.text;
+  } else {
+    cardImageEl.removeAttribute("src");
+  }
+  replayBtn.hidden = !card.sound;
+  if (card.sound) playCardSound();
+  preloadUpcoming();
   fitWordText();
 }
 
+function playCardSound(){
+  const card = state.currentCard;
+  if (!card || !card.sound) return;
+  replayBtn.classList.remove("failed");
+  playClip(card.sound).then(ok => {
+    if (!ok && state.currentCard === card) replayBtn.classList.add("failed");
+  });
+}
+replayBtn.addEventListener("click", playCardSound);
+
+// Fetch the next few cards' pictures and sounds so they show up without a wait.
+function preloadUpcoming(){
+  state.wordPool.slice(state.wordIndex + 1, state.wordIndex + 1 + PRELOAD_AHEAD).forEach(card => {
+    if (card.image) new Image().src = card.image;
+    if (card.sound) loadClip(card.sound);
+  });
+}
+
 // Shrink long entries so they fit on at most two lines when possible.
+// Picture and sound cards use a fixed smaller caption (see .word-stage.media in style.css).
 function fitWordText(){
-  const stage = wordTextEl.parentElement;
+  const stage = wordStage;
+  if (stage.classList.contains("media")) { wordTextEl.style.fontSize = ""; return; }
   if (!stage || stage.clientHeight === 0) return; // screen not visible yet
   const cs = getComputedStyle(stage);
   const availW = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -497,6 +571,7 @@ function endRound(){
   if (!inRound()) return;
   clearInterval(state.timerHandle);
   releaseWakeLock();
+  stopClip();
   sound("end");
   tilt.stop();
   unlockOrientation();

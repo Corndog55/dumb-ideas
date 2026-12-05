@@ -227,3 +227,22 @@ input:checked + .slider::before { transform: translateX(20px); }
 
 .footer-actions { display: flex; gap: 10px; padding-top: 16px; }
 .spacer { flex: 1; }
+
+/* ---------- PICTURE + SOUND CARDS ---------- */
+.word-stage { min-height: 0; }
+.word-stage.media { flex-direction: column; gap: 8px; }
+.word-stage.media .word-text { font-size: clamp(20px, 7vmin, 44px); }
+.card-image {
+  flex: 0 1 auto; min-height: 0; max-width: 100%; max-height: 100%; object-fit: contain;
+  border-radius: 12px;
+}
+.card-image[hidden], .replay-btn[hidden] { display: none; }
+.replay-btn {
+  border: 2px solid var(--panel-line); background: var(--panel); color: var(--text);
+  border-radius: 999px; padding: 8px 18px; font: 700 16px 'Inter', system-ui, sans-serif; cursor: pointer;
+}
+.replay-btn.failed { border-color: var(--skip); }
+.replay-btn.failed::after { content: " (couldn't load)"; font-weight: 500; font-size: 12px; color: var(--text-dim); }
+.credits ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--text-dim); }
+.credits a { color: var(--text-dim); }
+.credits[hidden] { display: none; }
