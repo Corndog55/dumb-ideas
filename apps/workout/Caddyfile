@@ -1,3 +1,6 @@
 http://workout.{$DOMAIN} {
+	# Pages and scripts must revalidate, or Cloudflare keeps old copies for hours after a deploy.
+	# "?" only fills in a header when the app sent none, so app-set caching still wins.
+	header ?Cache-Control "no-cache"
 	reverse_proxy workout-app:3000
 }
