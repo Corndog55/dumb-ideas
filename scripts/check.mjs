@@ -25,6 +25,8 @@ for (const name of apps) {
     const caddy = read(`${dir}/Caddyfile`);
     if (!caddy.includes(`http://${name}.{$DOMAIN}`)) errors.push(`${dir}/Caddyfile: site address should be http://${name}.{$DOMAIN}`);
     if (!caddy.includes(`reverse_proxy ${name}-app:3000`)) errors.push(`${dir}/Caddyfile: should proxy to ${name}-app:3000`);
+    // Without cache headers Cloudflare keeps .js and .css for hours, so updates look missing.
+    if (!caddy.includes('header ?Cache-Control "no-cache"')) errors.push(`${dir}/Caddyfile: add header ?Cache-Control "no-cache" (see apps/_template/Caddyfile.tmpl)`);
   }
   if (existsSync(join(root, dir, "docker-compose.yml"))) {
     const compose = read(`${dir}/docker-compose.yml`);
@@ -32,6 +34,8 @@ for (const name of apps) {
     if (!compose.includes("file: ../_common.yml")) errors.push(`${dir}/docker-compose.yml: should extend ../_common.yml (shared restart, logs, healthcheck)`);
   }
 }
+
+if (!read("proxy/Caddyfile").includes('header Cache-Control "no-cache"')) errors.push('proxy/Caddyfile: the landing page should send Cache-Control "no-cache"');
 
 // Landing page: every app (except test sites) listed once, and no links to missing apps.
 const landing = read("proxy/landing/index.html");
