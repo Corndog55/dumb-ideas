@@ -11,3 +11,4 @@ sometimes he takes some away. Your score is whatever the Egg says. Surprises at 
 
 Static files in `app/public` (index.html, style.css, game.js), served by the template's tiny Node server.
 No data is stored on the server.
+- A fake "buy more eggs?" popup pauses each round once or twice at random. Nothing is sold or collected; every button just resumes.

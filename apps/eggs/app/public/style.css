@@ -164,3 +164,11 @@ h2 { font-size: clamp(28px, 8vw, 40px); margin: 0; }
 }
 .dialog-bar { height: 14px; border-bottom: 3px solid var(--ink); background: repeating-linear-gradient(#c9e6f2 0 2px, var(--ink) 2px 3px); }
 .dialog p { margin: 0; padding: 20px 14px; }
+
+/* Fake shop popup */
+.shop { position: absolute; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: rgba(40, 30, 20, .35); padding: 16px; }
+.hidden-shop { display: none; }
+.shop .dialog { text-align: left; }
+.shop-buttons { display: flex; gap: 10px; justify-content: flex-end; padding: 0 14px 14px; flex-wrap: wrap; }
+.shop-buttons button { font-family: "Courier New", monospace; font-size: 17px; background: #e8f4f9; border: 3px solid var(--ink); padding: 8px 14px; box-shadow: 3px 3px 0 var(--ink); }
+.shop-buttons button:active { transform: translate(3px, 3px); box-shadow: none; }
