@@ -170,7 +170,6 @@ function startRound(playerName) {
   setEggView("front");
   $("big-egg").className = "";
   $("count").textContent = "0";
-  $("fed").textContent = "0";
   $("time").textContent = ROUND_SECONDS;
   $("who").textContent = playerName || "";
   document.querySelector(".hud").classList.remove("hurry");
@@ -292,7 +291,6 @@ function feed(x, y, gold) {
   game.fed++;
   const { delta, line } = eggMath(game.count, gold);
   game.count = Math.max(0, game.count + delta);
-  $("fed").textContent = game.fed;
   $("count").textContent = game.count;
   sfx.gulp();
   setTimeout(() => announce(game.count), 250);

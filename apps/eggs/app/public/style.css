@@ -96,7 +96,6 @@ h2 { font-size: clamp(28px, 8vw, 40px); margin: 0; }
 }
 .bubble.pop { animation: pop .3s; }
 @keyframes pop { 0% { transform: translateX(-50%) scale(.6); } 70% { transform: translateX(-50%) scale(1.08); } }
-#fed-line { position: absolute; bottom: 6px; width: 100%; }
 
 #tray {
   width: 100%; max-width: 520px; height: 110px; display: flex; justify-content: space-around; align-items: center;
