@@ -23,7 +23,7 @@ function drawEggs() {
 }
 function setEggView(view, svgId = "egg-svg") {
   const svg = $(svgId);
-  const src = document.querySelector(view === "nude" ? "#egg-nude" : "#egg-front");
+  const src = document.querySelector(`#egg-${view}`);
   const g = src.cloneNode(true);
   g.removeAttribute("id");
   svg.replaceChildren(g);
@@ -378,19 +378,17 @@ function speak(text) {
 }
 function playEnding() {
   const screen = $("ending");
-  setEggView("front", "end-svg");
-  screen.className = "screen active";
-  for (const id of ["end-bottom", "end-btn"]) $(id).classList.add("hidden");
+  screen.classList.remove("dropped", "turned");
+  setEggView("plain", "end-svg");
+  for (const id of ["end-box", "end-btn"]) $(id).classList.add("hidden");
   show("ending");
-  speak("Congratulations.");
-  setTimeout(() => { screen.classList.add("glitch"); sfx.bonk(); }, 900);
-  setTimeout(() => { setEggView("nude", "end-svg"); }, 1300);
-  setTimeout(() => { screen.classList.remove("glitch"); screen.classList.add("drop"); sfx.fanfare(); }, 1700);
-  setTimeout(() => { screen.classList.add("shake"); $("end-bottom").classList.remove("hidden"); speak("You won a nude egg."); }, 2500);
-  setTimeout(() => $("end-btn").classList.remove("hidden"), 3800);
+  setTimeout(() => { screen.classList.add("dropped"); tone(500, 140, 0.5, "sine", 0.2); }, 1400);
+  setTimeout(() => { setEggView("nude", "end-svg"); screen.classList.add("turned"); sfx.bonk(); }, 3000);
+  setTimeout(() => { $("end-box").classList.remove("hidden"); speak("Please enjoy your nude egg."); }, 3900);
+  setTimeout(() => $("end-btn").classList.remove("hidden"), 5200);
 }
 $("end-btn").addEventListener("click", () => {
-  $("ending").classList.remove("glitch", "drop", "shake");
+  $("ending").classList.remove("dropped", "turned");
   show("over");
 });
 
