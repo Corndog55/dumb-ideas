@@ -436,17 +436,18 @@ function speak(text) {
 }
 function playEnding() {
   const screen = $("ending");
-  screen.classList.remove("dropped", "turned");
+  screen.classList.remove("dropped", "turned", "spread");
   setEggView("plain", "end-svg");
   for (const id of ["end-box", "end-btn"]) $(id).classList.add("hidden");
   show("ending");
   setTimeout(() => { screen.classList.add("dropped"); tone(500, 140, 0.5, "sine", 0.2); }, 1400);
   setTimeout(() => { setEggView("nude", "end-svg"); screen.classList.add("turned"); sfx.bonk(); }, 3000);
-  setTimeout(() => { $("end-box").classList.remove("hidden"); speak("Please enjoy your nude egg."); }, 3900);
-  setTimeout(() => $("end-btn").classList.remove("hidden"), 5200);
+  setTimeout(() => { screen.classList.add("spread"); tone(300, 600, 0.3, "triangle", 0.15); }, 4400);
+  setTimeout(() => { $("end-box").classList.remove("hidden"); speak("Please enjoy your nude egg."); }, 5200);
+  setTimeout(() => $("end-btn").classList.remove("hidden"), 6400);
 }
 $("end-btn").addEventListener("click", () => {
-  $("ending").classList.remove("dropped", "turned");
+  $("ending").classList.remove("dropped", "turned", "spread");
   show("over");
 });
 
