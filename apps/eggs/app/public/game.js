@@ -23,7 +23,7 @@ function drawEggs() {
 }
 function setEggView(view, svgId = "egg-svg") {
   const svg = $(svgId);
-  const src = document.querySelector(view === "nude" ? "#egg-nude" : "#egg-front");
+  const src = document.querySelector(`#egg-${view}`);
   const g = src.cloneNode(true);
   g.removeAttribute("id");
   svg.replaceChildren(g);
@@ -146,6 +146,7 @@ const game = {
   running: false, start: 0, last: 0, count: 0, fed: 0,
   open: true, nextToggle: 0, phase: Math.random() * 6, x: 0,
   surprises: new Set(), busy: false, player: null,
+  paused: false, pausedAt: 0, shopAt: [],
 };
 const party = { players: [], turn: 0, scores: [] };
 let mode = "solo";
@@ -157,6 +158,11 @@ function startRound(playerName) {
   game.open = true;
   game.busy = false;
   game.surprises = new Set();
+  game.paused = false;
+  // One or two random "buy more eggs?" interruptions per round, in seconds since the start.
+  game.shopAt = [8 + Math.random() * 12];
+  if (Math.random() < 0.5) game.shopAt.push(24 + Math.random() * 12);
+  $("shop").classList.add("hidden-shop");
   game.player = playerName;
   game.start = performance.now();
   game.last = game.start;
@@ -176,6 +182,7 @@ function startRound(playerName) {
 
 function tick(now) {
   if (!game.running) return;
+  if (game.paused) { game.last = now; return requestAnimationFrame(tick); }
   const dt = Math.min(0.05, (now - game.last) / 1000);
   game.last = now;
   const elapsed = (now - game.start) / 1000;
@@ -204,6 +211,10 @@ function tick(now) {
   }
 
   if (left <= 0) return endRound();
+  if (game.shopAt.length && elapsed >= game.shopAt[0] && !game.busy) {
+    game.shopAt.shift();
+    openShop();
+  }
   requestAnimationFrame(tick);
 }
 
@@ -230,7 +241,7 @@ function refill(slot, delay = 300) {
 
 let drag = null;
 function grab(ev) {
-  if (!game.running || drag) return;
+  if (!game.running || game.paused || drag) return;
   ev.preventDefault();
   ac();
   const el = ev.currentTarget;
@@ -328,6 +339,53 @@ function checkSurprises() {
   }
 }
 
+// ---------- The fake egg shop ----------
+// Pauses the round and asks if you'd like to buy eggs. Nothing is for sale; every path just resumes.
+const SHOP_OFFERS = [
+  "You are running low on eggs. Buy 12 more eggs?",
+  "Eggs are low. Would you like to purchase additional eggs?",
+  "EGG SHORTAGE. Buy a carton of eggs?",
+  "The Egg is still hungry. Buy more eggs?",
+];
+function shopStep(text, buttons) {
+  $("shop-text").textContent = text;
+  const box = $("shop-buttons");
+  box.replaceChildren();
+  for (const [label, fn] of buttons) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.addEventListener("click", fn);
+    box.append(b);
+  }
+}
+function openShop() {
+  if (drag) { drag.el.remove(); drag = null; }
+  game.paused = true;
+  game.pausedAt = performance.now();
+  sfx.bonk();
+  $("shop").classList.remove("hidden-shop");
+  shopStep(pick(SHOP_OFFERS), [
+    ["Yes (FREE)", () => {
+      shopStep("Processing your egg order...", []);
+      setTimeout(() => shopStep(pick([
+        "Thank you for your purchase. Your eggs will arrive in 6 to 8 weeks.",
+        "Purchase complete. You now own 12 eggs. They are not here.",
+        "Order received. Eggs are on back order.",
+      ]), [["OK", closeShop]]), 1400);
+    }],
+    ["No", () => shopStep("Are you sure? The Egg will remember this.", [
+      ["I'm sure", closeShop],
+      ["Okay, buy eggs", () => shopStep("Too late. The egg sale has ended.", [["OK", closeShop]])],
+    ])],
+  ]);
+}
+function closeShop() {
+  $("shop").classList.add("hidden-shop");
+  game.start += performance.now() - game.pausedAt;
+  game.nextToggle += performance.now() - game.pausedAt;
+  game.paused = false;
+}
+
 // ---------- End of a round ----------
 const OVER_QUOTES = [
   ["I'm still hungry.", "Pathetic. I counted every one. Mostly.", "Was that a snack? Was that a joke?"],
@@ -378,19 +436,17 @@ function speak(text) {
 }
 function playEnding() {
   const screen = $("ending");
-  setEggView("front", "end-svg");
-  screen.className = "screen active";
-  for (const id of ["end-bottom", "end-btn"]) $(id).classList.add("hidden");
+  screen.classList.remove("dropped", "turned");
+  setEggView("plain", "end-svg");
+  for (const id of ["end-box", "end-btn"]) $(id).classList.add("hidden");
   show("ending");
-  speak("Congratulations.");
-  setTimeout(() => { screen.classList.add("glitch"); sfx.bonk(); }, 900);
-  setTimeout(() => { setEggView("nude", "end-svg"); }, 1300);
-  setTimeout(() => { screen.classList.remove("glitch"); screen.classList.add("drop"); sfx.fanfare(); }, 1700);
-  setTimeout(() => { screen.classList.add("shake"); $("end-bottom").classList.remove("hidden"); speak("You won a nude egg."); }, 2500);
-  setTimeout(() => $("end-btn").classList.remove("hidden"), 3800);
+  setTimeout(() => { screen.classList.add("dropped"); tone(500, 140, 0.5, "sine", 0.2); }, 1400);
+  setTimeout(() => { setEggView("nude", "end-svg"); screen.classList.add("turned"); sfx.bonk(); }, 3000);
+  setTimeout(() => { $("end-box").classList.remove("hidden"); speak("Please enjoy your nude egg."); }, 3900);
+  setTimeout(() => $("end-btn").classList.remove("hidden"), 5200);
 }
 $("end-btn").addEventListener("click", () => {
-  $("ending").classList.remove("glitch", "drop", "shake");
+  $("ending").classList.remove("dropped", "turned");
   show("over");
 });
 
