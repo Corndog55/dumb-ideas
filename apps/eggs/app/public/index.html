@@ -6,6 +6,15 @@
   <meta name="theme-color" content="#ffd84d">
   <title>Feed the Big Egg</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥚</text></svg>">
+  <meta name="description" content="Drag eggs into a hungry egg's mouth. He keeps his own count. It's wrong.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://eggs.almostcertian.com/">
+  <meta property="og:title" content="Feed the Big Egg">
+  <meta property="og:description" content="He's hungry. He's ungrateful. He can't count. Can you win the nude egg?">
+  <meta property="og:image" content="https://eggs.almostcertian.com/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -30,7 +39,7 @@
       <li>Only feed him when his mouth is open. He moves around. Sorry.</li>
       <li>A robot voice reads out his official count after every bite. He keeps his own count. It is not fair and it is not your count. Sometimes one egg is worth 1. Sometimes it's worth 40. Sometimes he takes one away.</li>
       <li>Golden eggs count extra, if he's in the mood.</li>
-      <li>The game may stop to ask if you want to buy more eggs. You can't. It's free. The clock stops while it asks.</li>
+      <li>The game may stop to ask if you want to buy more eggs. You can't. The clock stops while it asks.</li>
       <li>Your score is <b>whatever the Egg says it is</b>. Feed him enough (20 by his count) and he gives you a prize at the end. You'll see.</li>
       <li>Party mode: everyone gets one 45 second round on the same phone. Highest Egg count wins a prize egg.</li>
     </ol>
@@ -73,7 +82,6 @@
         <svg id="egg-svg" viewBox="0 0 200 240"><use id="egg-use" href="#egg-front"/></svg>
         <div id="mouth-zone"></div>
       </div>
-      <div id="fed-line" class="small">You actually fed him: <b id="fed">0</b></div>
     </div>
     <div id="tray"></div>
     <button id="mute" class="icon" aria-label="Sound on or off">🔊</button>
@@ -97,6 +105,15 @@
       <div><span class="label">Egg counted</span><b id="over-count">0</b></div>
     </div>
     <p id="over-prize" class="prize"></p>
+    <div class="share">
+      <button class="big alt share-btn">Share</button>
+      <div class="share-more hidden-shop">
+        <a class="share-x" target="_blank" rel="noopener">X</a>
+        <a class="share-fb" target="_blank" rel="noopener">Facebook</a>
+        <a class="share-sms">Text</a>
+        <button class="share-copy">Copy</button>
+      </div>
+    </div>
     <div class="buttons">
       <button id="next-btn" class="big">Again</button>
       <button id="home-btn" class="link">Home</button>
@@ -118,6 +135,15 @@
     <h2>The Egg has ranked you</h2>
     <ol id="ranking"></ol>
     <p id="winner-prize" class="prize"></p>
+    <div class="share">
+      <button class="big alt share-btn">Share</button>
+      <div class="share-more hidden-shop">
+        <a class="share-x" target="_blank" rel="noopener">X</a>
+        <a class="share-fb" target="_blank" rel="noopener">Facebook</a>
+        <a class="share-sms">Text</a>
+        <button class="share-copy">Copy</button>
+      </div>
+    </div>
     <div class="buttons">
       <button id="rematch" class="big">Rematch</button>
       <button class="link go-home">Home</button>
@@ -167,11 +193,12 @@
         <circle cx="82" cy="99" r="3" fill="#3a2a1a"/>
         <circle cx="118" cy="99" r="3" fill="#3a2a1a"/>
         <path d="M90 128 L110 128" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/>
-        <g class="censor">
-          <rect x="84" y="182" width="32" height="26" fill="#222"/>
-          <rect x="84" y="182" width="8" height="8" fill="#555"/><rect x="100" y="182" width="8" height="8" fill="#444"/>
-          <rect x="92" y="190" width="8" height="8" fill="#666"/><rect x="108" y="190" width="8" height="8" fill="#555"/>
-          <rect x="84" y="198" width="8" height="8" fill="#444"/><rect x="100" y="200" width="8" height="8" fill="#666"/>
+        <g class="censor" stroke="#2a1d12" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M90 188 l3 -5 l2 6 l3 -7 l2 7 l3 -6 l2 6 l3 -7 l2 6 l3 -5"/>
+          <path d="M88 194 c4 -6 6 4 9 -2 c3 -6 5 5 8 -1 c3 -6 5 5 8 -1 c2 -4 4 2 5 0"/>
+          <path d="M90 200 l3 -6 l3 7 l3 -7 l3 7 l3 -7 l3 7 l3 -6"/>
+          <path d="M93 205 c3 -5 5 3 7 -1 c2 -5 4 3 7 -1 c2 -4 4 2 5 0"/>
+          <path d="M96 209 l3 -4 l2 4 l3 -4 l2 4"/>
         </g>
         <g class="briefs">
           <path d="M34 172 Q100 160 166 172 L160 198 Q128 194 112 214 L88 214 Q72 194 40 198 Z" fill="#fff" stroke="#3a2a1a" stroke-width="4" stroke-linejoin="round"/>

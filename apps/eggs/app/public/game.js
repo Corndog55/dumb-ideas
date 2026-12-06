@@ -170,7 +170,6 @@ function startRound(playerName) {
   setEggView("front");
   $("big-egg").className = "";
   $("count").textContent = "0";
-  $("fed").textContent = "0";
   $("time").textContent = ROUND_SECONDS;
   $("who").textContent = playerName || "";
   document.querySelector(".hud").classList.remove("hurry");
@@ -292,7 +291,6 @@ function feed(x, y, gold) {
   game.fed++;
   const { delta, line } = eggMath(game.count, gold);
   game.count = Math.max(0, game.count + delta);
-  $("fed").textContent = game.fed;
   $("count").textContent = game.count;
   sfx.gulp();
   setTimeout(() => announce(game.count), 250);
@@ -365,7 +363,7 @@ function openShop() {
   sfx.bonk();
   $("shop").classList.remove("hidden-shop");
   shopStep(pick(SHOP_OFFERS), [
-    ["Yes (FREE)", () => {
+    ["Yes", () => {
       shopStep("Processing your egg order...", []);
       setTimeout(() => shopStep(pick([
         "Thank you for your purchase. Your eggs will arrive in 6 to 8 weeks.",
@@ -411,11 +409,13 @@ function endRound() {
     saveStats(stats);
     $("over-title").textContent = best && game.count > 0 ? "New best!" : "Time's up";
     $("over-prize").textContent = `You won a ${prize.icon} ${prize.name}.`;
+    setShare(`I fed the Big Egg ${game.fed} eggs. He says it was ${game.count}. I won a ${prize.name} ${prize.icon}. Your turn.`);
     $("next-btn").textContent = "Again";
   } else {
     party.scores[party.turn] = { fed: game.fed, count: game.count };
     $("over-title").textContent = `${game.player}: done`;
     $("over-prize").textContent = "";
+    setShare(`I fed the Big Egg ${game.fed} eggs. He says it was ${game.count}. Your turn.`);
     const last = party.turn === party.players.length - 1;
     $("next-btn").textContent = last ? "See who won" : `Next: ${party.players[party.turn + 1]}`;
   }
@@ -483,8 +483,38 @@ function showResults() {
   });
   const prize = prizeFor(rows[0].count);
   $("winner-prize").textContent = `${rows[0].name} wins a ${prize.icon} ${prize.name}. The Egg's decision is final.`;
+  setShare(`Feed the Big Egg party results: ${rows.map((r, i) => `${i + 1}. ${r.name} ${r.count}`).join(", ")}. ${rows[0].name} won a ${prize.name} ${prize.icon}.`);
   sfx.fanfare();
   show("results");
+}
+
+// ---------- Sharing ----------
+const SITE = "https://eggs.almostcertian.com/";
+let shareText = "";
+function setShare(text) {
+  shareText = text;
+  const msg = encodeURIComponent(text);
+  const url = encodeURIComponent(SITE);
+  for (const box of document.querySelectorAll(".share")) {
+    box.querySelector(".share-more").classList.add("hidden-shop");
+    box.querySelector(".share-x").href = `https://twitter.com/intent/tweet?text=${msg}&url=${url}`;
+    box.querySelector(".share-fb").href = `https://www.facebook.com/sharer/sharer.php?u=${url}`;
+    box.querySelector(".share-sms").href = `sms:?&body=${encodeURIComponent(text + " " + SITE)}`;
+    box.querySelector(".share-copy").textContent = "Copy";
+  }
+}
+for (const box of document.querySelectorAll(".share")) {
+  box.querySelector(".share-btn").addEventListener("click", async () => {
+    if (navigator.share) {
+      try { await navigator.share({ title: "Feed the Big Egg", text: shareText, url: SITE }); return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    box.querySelector(".share-more").classList.toggle("hidden-shop");
+  });
+  box.querySelector(".share-copy").addEventListener("click", async (ev) => {
+    try { await navigator.clipboard.writeText(`${shareText} ${SITE}`); ev.target.textContent = "Copied!"; }
+    catch { ev.target.textContent = "Couldn't copy"; }
+  });
 }
 
 // ---------- Home, rules, party setup ----------
