@@ -81,8 +81,6 @@ h2 { font-size: clamp(28px, 8vw, 40px); margin: 0; }
 @keyframes chomp { 40% { transform: scale(1.1, .92); } }
 #big-egg.wiggle #egg-svg { animation: wiggle .5s 3; }
 @keyframes wiggle { 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
-#big-egg .shorts { transition: transform .8s cubic-bezier(.5, -0.4, .6, 1.4); }
-#big-egg.drop .shorts { transform: translateY(60px); }
 .mouth-shut { display: none; }
 .shut .mouth-open { display: none; }
 .shut .mouth-shut { display: inline; }
@@ -148,4 +146,20 @@ h2 { font-size: clamp(28px, 8vw, 40px); margin: 0; }
   .egg-art { width: 110px; }
   #tray { height: 92px; }
   .little { width: 46px; height: 60px; }
+}
+
+/* The ending */
+#ending { background: #9fd3e6; gap: 6px; }
+#end-svg { width: min(64vw, 38vh, 280px); height: auto; overflow: visible; margin-bottom: 12vh; }
+.end-text { font-family: "Courier New", monospace; font-weight: bold; font-size: clamp(20px, 6vw, 30px); letter-spacing: 2px; margin: 0; }
+.hidden { visibility: hidden; }
+#ending .shell-pants { transition: transform .9s cubic-bezier(.55, 0, .75, 1.2); }
+#ending.drop .shell-pants { transform: translateY(48px) scaleX(1.06); }
+#ending.shake .cheeks { animation: jiggle .35s ease-in-out infinite; transform-origin: 100px 200px; transform-box: view-box; }
+@keyframes jiggle { 25% { transform: rotate(-4deg) translateX(-3px); } 75% { transform: rotate(4deg) translateX(3px); } }
+#ending.glitch { animation: glitch .12s steps(2) infinite; }
+@keyframes glitch {
+  0% { background: #d4002a; filter: hue-rotate(0deg) contrast(1.6); transform: translateX(-6px); }
+  50% { background: #1b1b1b; filter: invert(1); transform: translateX(6px) skewX(8deg); }
+  100% { background: #d4002a; transform: translateX(0); }
 }
