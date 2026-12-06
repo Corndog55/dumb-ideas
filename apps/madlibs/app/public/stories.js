@@ -363,6 +363,147 @@ By sunset we finally reached {place:dest}. Everyone jumped out and yelled "{excl
 
 Next year, we are flying.`,
   },
+  // ---------- Added 2026-12 ----------
+  {
+    id: "road-trip-gas-station",
+    theme: "Road Trip",
+    title: "The Gas Station Snack Run",
+    text: `We stopped at a gas station in {place} with {number} minutes to grab snacks. I bought a bag of {plural noun} and a {adjective} slushie that tasted like {liquid}.
+
+My sister came back with a {noun} and a hat shaped like a {animal}. Dad just said "{exclamation}" and started the car.`,
+  },
+  {
+    id: "road-trip-motel",
+    theme: "Road Trip",
+    title: "The {adjective:motel} Motel",
+    text: `After {number} hours of driving, we pulled into the {adjective:motel} Motel. The sign was missing {number} letters and the parking lot was full of {plural noun}.
+
+The front desk clerk, a {adjective} {occupation} named {name:clerk}, handed us a key shaped like a {noun}. "Breakfast is served at 6 a.m.," {name:clerk} said {adverb}. "It's {food}. It's always {food}."
+
+Our room had a {color} carpet, a bed that smelled like {liquid}, and a painting of a {animal} {verb ending in ing} on a {vehicle}. My brother refused to sleep until we turned it to face the wall.
+
+At midnight, the ice machine started to {verb}. It did not stop until sunrise. We gave the {adjective:motel} Motel five stars anyway, because the pool was full of {plural noun}.`,
+  },
+  {
+    id: "school-science-fair",
+    theme: "School",
+    title: "The Science Fair Disaster",
+    text: `For the science fair, {name:kid} built a volcano out of {plural noun} and filled it with {number} gallons of {liquid}.
+
+"Behold!" {name:kid} said to the judges. "The most {adjective} volcano in history!" Then {name:kid} added one drop of {food}.
+
+The volcano began to {verb}. Then it erupted in a {color} cloud that smelled like {noun}. The principal, who was {verb ending in ing} nearby, got hit right in the {body part}.
+
+{name:kid} won second place. First place went to a kid who taught a {animal} to {verb}.`,
+  },
+  {
+    id: "school-field-trip",
+    theme: "School",
+    title: "Permission Slip",
+    text: `Dear Parents,
+
+Next {silly word}day, our class will take a field trip to the {adjective} Museum of {plural noun}. Please send your child with a sack lunch, {number} dollars, and a {noun} for safety reasons.
+
+Students will see a real {animal} skeleton, learn to {verb} like ancient {occupation}s, and visit the gift shop, where everything is {color}.
+
+Please do not pack {food}. Last year a student brought {food} and the bus had to be {verb (past tense)} with a hose.
+
+The bus leaves at {number} a.m. sharp. Anyone late will be left behind with the gym teacher, who is {adverb} {verb ending in ing} in the parking lot.
+
+Sincerely,
+{name}, Grade {number} Teacher`,
+  },
+  {
+    id: "dino-pet",
+    theme: "Dinosaurs",
+    title: "My Pet Dinosaur",
+    text: `I found a {color} egg in my backyard. It hatched into a baby dinosaur, and I named it {silly word:dino}.
+
+{silly word:dino} eats {number} pounds of {food} a day and sleeps in a {noun}. It is very {adjective}, but it keeps trying to {verb} the mailman.`,
+  },
+  {
+    id: "dino-museum",
+    theme: "Dinosaurs",
+    title: "Night at the Dinosaur Hall",
+    text: `I am the night guard at the {adjective} Natural History Museum. My job is easy: walk around, eat {food}, and make sure nothing moves.
+
+Last night, something moved. The giant {silly word:dino}-saurus skeleton turned its {body part} toward me and said, "Excuse me. Do you have any {plural noun}? I have not eaten in {number} million years."
+
+I panicked and threw my {noun} at it. It caught it in its teeth and started {verb ending in ing}. Then the other skeletons woke up. A tiny one began to {verb} across the gift shop, and a flying one knocked over a display of {color} {plural noun}.
+
+By sunrise, everything was back in place, except the {silly word:dino}-saurus was now wearing my hat and holding a cup of {liquid}.
+
+My boss, {name}, asked what happened. I said, "{exclamation}! Nothing. Totally {adjective} night." I start my new job as a {occupation} on Monday.`,
+  },
+  {
+    id: "camping-tent",
+    theme: "Camping",
+    title: "Pitching the Tent",
+    text: `Our family went camping at {place}. Dad said setting up the tent would take {number} minutes. It took {number} hours.
+
+First, the poles were missing, so we used a {noun}, two {plural noun}, and Grandpa's {body part}. Then a {adjective} {animal} carried off the instructions.
+
+When it was finally up, the tent was shaped like a {vehicle} and smelled like {liquid}. Mom crawled inside, said "{exclamation}," and slept in the car.
+
+That night, we roasted {food} over the fire and told {adjective} stories until someone heard a noise and started {verb ending in ing}. It was Dad. He had sat on a {noun}.`,
+  },
+  {
+    id: "holiday-snowman",
+    theme: "Holidays",
+    title: "The Snowman Contest",
+    text: `It snowed {number} inches, so the whole street had a snowman contest. Mine had a {food} for a nose, {plural noun} for eyes, and a {color} scarf.
+
+My neighbor {name} built a snowman as tall as a {vehicle}. It looked so {adjective} that a {animal} tried to {verb} it.`,
+  },
+  {
+    id: "holiday-dinner",
+    theme: "Holidays",
+    title: "The Big Family Holiday Dinner",
+    text: `Every year, {number} relatives cram into Aunt {name:aunt}'s house for the big holiday dinner. This year was the most {adjective} one yet.
+
+Uncle {name:uncle} brought a {food} the size of a {noun}. Cousin {name:cousin} brought a {adjective} {animal} and said it was "just visiting." Grandma brought her famous {color} salad, which nobody eats because it is mostly {plural noun}.
+
+Before dinner, Aunt {name:aunt} made everyone {verb} in a circle and say what they were thankful for. {name:uncle} said, "{plural noun}." {name:cousin} said, "the {animal}."
+
+Then the dog jumped on the table and ran off with the {food}. Everyone screamed "{exclamation}!" and chased it {adverb} through the living room, knocking over the tree, the {noun}, and a bowl of {liquid}.
+
+We ended up eating cereal on the floor while {verb ending in ing} to holiday music. Honestly, it was the best dinner ever. Same time next year.`,
+  },
+  {
+    id: "hero-sidekick",
+    theme: "Superheroes",
+    title: "Help Wanted: Sidekick",
+    text: `WANTED: Sidekick for {adjective} superhero, Captain {silly word}. Must be able to {verb} at least {number} miles per hour and carry a {noun} in each hand.
+
+Duties include polishing the {color} cape, feeding the hero's pet {animal}, and shouting "{exclamation}!" during fights.
+
+Pay is {number} {plural noun} a week, plus all the {food} you can eat. Apply in person at the secret hideout, behind the {place} dumpster.`,
+  },
+  {
+    id: "sports-coach",
+    theme: "Sports",
+    title: "The Halftime Speech",
+    text: `The {adjective} {plural noun:team} were losing {number} to nothing at halftime. Coach {name:coach} stood on a {noun} and cleared their throat.
+
+"Listen up! I have coached for {number} years, and I have never seen a team {verb} this badly. Our goalie was {verb ending in ing} the whole first half. Our captain ate a {food} during a penalty kick.
+
+"But I believe in you! You are {adjective}! You are strong like a {animal}! You are smarter than a {vehicle}! Now get out there and {verb} like your {body part} depends on it!"
+
+The {plural noun:team} ran back onto the field shouting "{exclamation}!" They lost by {number}. Coach {name:coach} still bought everyone {food} afterward.`,
+  },
+  {
+    id: "fairy-giant-beanstalk",
+    theme: "Fairy Tales",
+    title: "The Very Polite Giant",
+    text: `{name:kid} traded the family {animal} for {number} magic {plural noun}. Overnight they grew into a {color} beanstalk that reached the clouds.
+
+At the top lived a {adjective} giant who was eating {food} with a spoon the size of a {vehicle}.
+
+"Fee, fi, fo, {silly word}," the giant said {adverb}. "Would you like some tea? It is made of {liquid}."
+
+{name:kid} stayed for {number} cups and left with a golden {noun}. The giant still writes every week.`,
+  },
+
 ];
 
 // Hints shown under each input. Keys are lowercase blank types.
