@@ -363,7 +363,7 @@ function openShop() {
   sfx.bonk();
   $("shop").classList.remove("hidden-shop");
   shopStep(pick(SHOP_OFFERS), [
-    ["Yes (FREE)", () => {
+    ["Yes", () => {
       shopStep("Processing your egg order...", []);
       setTimeout(() => shopStep(pick([
         "Thank you for your purchase. Your eggs will arrive in 6 to 8 weeks.",
