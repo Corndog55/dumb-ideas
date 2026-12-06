@@ -1,7 +1,8 @@
 // Mad libs: static site plus a text-to-speech API backed by Piper. No npm dependencies.
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
-import { readFile, access } from "node:fs/promises";
+import { readFile, readdir, access } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { extname, join, normalize } from "node:path";
 import { STORIES } from "./public/stories.js";
 import { blanksFor, fill, cleanWord } from "./public/madlib.js";
@@ -33,6 +34,13 @@ for (const v of catalog) {
 // Characters whose base voice is installed. Ids are prefixed so they can't clash with voice ids.
 const CHARS = CHARACTERS.filter((c) => VOICES.some((v) => v.id === c.base)).map((c) => ({ ...c, id: `char:${c.id}`, voice: VOICES.find((v) => v.id === c.base) }));
 console.log(`voices: ${VOICES.map((v) => v.label).join(", ") || "none"}; characters: ${CHARS.map((c) => c.label).join(", ") || "none"}`);
+// Cache busting: Cloudflare caches .js and .css at the edge when the origin sends no cache headers,
+// so new stories didn't show up after a deploy. Assets are served under /v/<hash of public files>/,
+// which changes whenever any file changes. index.html itself is never cached.
+const hash = createHash("sha1");
+for (const f of (await readdir(PUBLIC)).sort()) hash.update(f).update(await readFile(join(PUBLIC, f)));
+const VERSION = hash.digest("hex").slice(0, 10);
+const INDEX = (await readFile(join(PUBLIC, "index.html"), "utf8")).replace(/(href|src)="\/(style\.css|app\.js)"/g, `$1="/v/${VERSION}/$2"`);
 const STORY_BY_ID = new Map(STORIES.map((s) => [s.id, s]));
 
 // ---------- Piper ----------
@@ -168,9 +176,17 @@ createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   try {
     if (url.pathname.startsWith("/api/")) return await handleApi(req, res, url);
-    const rel = normalize(url.pathname === "/" ? "/index.html" : url.pathname).replace(/^(\.\.[/\\])+/, "");
+    if (url.pathname === "/" || url.pathname === "/index.html") {
+      res.writeHead(200, { "content-type": TYPES[".html"], "cache-control": "no-cache" });
+      return res.end(INDEX);
+    }
+    const versioned = url.pathname.match(/^\/v\/[\w]+(\/.*)$/);
+    const rel = normalize(versioned ? versioned[1] : url.pathname).replace(/^(\.\.[/\\])+/, "");
     const body = await readFile(join(PUBLIC, rel));
-    res.writeHead(200, { "content-type": TYPES[extname(rel)] || "application/octet-stream" });
+    res.writeHead(200, {
+      "content-type": TYPES[extname(rel)] || "application/octet-stream",
+      "cache-control": versioned ? "public, max-age=31536000, immutable" : "no-cache",
+    });
     res.end(body);
   } catch (e) {
     if (res.headersSent) return res.destroy();
