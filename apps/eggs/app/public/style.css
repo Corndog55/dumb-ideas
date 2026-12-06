@@ -172,3 +172,13 @@ h2 { font-size: clamp(28px, 8vw, 40px); margin: 0; }
 .shop-buttons { display: flex; gap: 10px; justify-content: flex-end; padding: 0 14px 14px; flex-wrap: wrap; }
 .shop-buttons button { font-family: "Courier New", monospace; font-size: 17px; background: #e8f4f9; border: 3px solid var(--ink); padding: 8px 14px; box-shadow: 3px 3px 0 var(--ink); }
 .shop-buttons button:active { transform: translate(3px, 3px); box-shadow: none; }
+
+/* Share */
+.share { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(100%, 320px); }
+.share-btn { width: 100%; }
+.share-more { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.share-more.hidden-shop { display: none; }
+.share-more a, .share-more button {
+  background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 8px 12px;
+  font-size: 16px; font-weight: bold; color: var(--ink); text-decoration: none; box-shadow: 0 3px 0 var(--ink);
+}
