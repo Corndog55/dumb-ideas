@@ -18,13 +18,12 @@ function drawEggs() {
     const src = document.querySelector(use.getAttribute("href"));
     const g = src.cloneNode(true);
     g.removeAttribute("id");
-    g.classList.add(use.getAttribute("href") === "#egg-back" ? "back" : "front");
     use.replaceWith(g);
   }
 }
-function setEggView(view) {
-  const svg = $("egg-svg");
-  const src = document.querySelector(view === "back" ? "#egg-back" : "#egg-front");
+function setEggView(view, svgId = "egg-svg") {
+  const svg = $(svgId);
+  const src = document.querySelector(view === "nude" ? "#egg-nude" : "#egg-front");
   const g = src.cloneNode(true);
   g.removeAttribute("id");
   svg.replaceChildren(g);
@@ -134,10 +133,10 @@ function eggMath(count, gold) {
 }
 
 // ---------- Prizes ----------
+const NUDE_AT = 25;
 const PRIZES = [
-  { min: 100, name: "Cheeky Egg", icon: "🍑" },
-  { min: 50, name: "Cool Egg", icon: "😎" },
-  { min: 20, name: "Speckled Egg", icon: "🥚" },
+  { min: NUDE_AT, name: "Nude Egg", icon: "🍑" },
+  { min: 10, name: "Speckled Egg", icon: "🥚" },
   { min: -Infinity, name: "Plain Egg", icon: "⚪" },
 ];
 const prizeFor = (count) => PRIZES.find((p) => count >= p.min);
@@ -327,24 +326,6 @@ function checkSurprises() {
     game.surprises.add(50);
     setTimeout(() => { sfx.ding(); say("Sunglasses mode. Don't talk to me.", 1800); egg.classList.add("cool"); }, 400);
   }
-  if (c >= 100 && !game.surprises.has(100)) {
-    game.surprises.add(100);
-    game.busy = true;
-    setTimeout(() => {
-      sfx.fanfare();
-      say("SPECIAL SURPRISE!", 3000);
-      setEggView("back");
-      setTimeout(() => egg.classList.add("drop"), 500);
-    }, 400);
-    setTimeout(() => {
-      egg.classList.remove("drop");
-      setTimeout(() => {
-        setEggView("front");
-        game.busy = false;
-        if (game.running) say("You're welcome.");
-      }, 700);
-    }, 3200);
-  }
 }
 
 // ---------- End of a round ----------
@@ -352,14 +333,14 @@ const OVER_QUOTES = [
   ["I'm still hungry.", "Pathetic. I counted every one. Mostly.", "Was that a snack? Was that a joke?"],
   ["Not bad. Not great. Egg-ceptable.", "I'll allow it.", "My belly says: okay."],
   ["Now we're talking.", "That's a lot of eggs. I'm a little scared.", "I feel round."],
-  ["I'm FULL. I'm ENORMOUS. I love you.", "Nobody has ever fed me like this.", "Thank you. Never speak of the surprise."],
+  ["I'm FULL. I'm ENORMOUS. I love you.", "Nobody has ever fed me like this.", "Enjoy your prize. Tell no one."],
 ];
 function endRound() {
   game.running = false;
   if (drag) { drag.el.remove(); drag = null; }
   sfx.buzzer();
   const prize = prizeFor(game.count);
-  const tier = game.count >= 100 ? 3 : game.count >= 50 ? 2 : game.count >= 20 ? 1 : 0;
+  const tier = game.count >= 60 ? 3 : game.count >= NUDE_AT ? 2 : game.count >= 10 ? 1 : 0;
   const stats = loadStats();
   $("over-fed").textContent = game.fed;
   $("over-count").textContent = game.count;
@@ -380,8 +361,38 @@ function endRound() {
     const last = party.turn === party.players.length - 1;
     $("next-btn").textContent = last ? "See who won" : `Next: ${party.players[party.turn + 1]}`;
   }
-  setTimeout(() => show("over"), 500);
+  if (game.count >= NUDE_AT) setTimeout(playEnding, 500);
+  else setTimeout(() => show("over"), 500);
 }
+
+// He turns around, his shell drops, and you win a nude egg.
+function speak(text) {
+  if (muted || !("speechSynthesis" in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.85;
+    u.pitch = 0.5;
+    speechSynthesis.speak(u);
+  } catch { /* no voice */ }
+}
+function playEnding() {
+  const screen = $("ending");
+  setEggView("front", "end-svg");
+  screen.className = "screen active";
+  for (const id of ["end-bottom", "end-btn"]) $(id).classList.add("hidden");
+  show("ending");
+  speak("Congratulations.");
+  setTimeout(() => { screen.classList.add("glitch"); sfx.bonk(); }, 900);
+  setTimeout(() => { setEggView("nude", "end-svg"); }, 1300);
+  setTimeout(() => { screen.classList.remove("glitch"); screen.classList.add("drop"); sfx.fanfare(); }, 1700);
+  setTimeout(() => { screen.classList.add("shake"); $("end-bottom").classList.remove("hidden"); speak("You won a nude egg."); }, 2500);
+  setTimeout(() => $("end-btn").classList.remove("hidden"), 3800);
+}
+$("end-btn").addEventListener("click", () => {
+  $("ending").classList.remove("glitch", "drop", "shake");
+  show("over");
+});
 
 $("next-btn").addEventListener("click", () => {
   if (mode === "solo") return startRound("");
