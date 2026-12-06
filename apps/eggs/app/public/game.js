@@ -133,7 +133,7 @@ function eggMath(count, gold) {
 }
 
 // ---------- Prizes ----------
-const NUDE_AT = 25;
+const NUDE_AT = 20;
 const PRIZES = [
   { min: NUDE_AT, name: "Nude Egg", icon: "🍑" },
   { min: 10, name: "Speckled Egg", icon: "🥚" },
@@ -160,7 +160,7 @@ function startRound(playerName) {
   game.surprises = new Set();
   game.paused = false;
   // One or two random "buy more eggs?" interruptions per round, in seconds since the start.
-  game.shopAt = [8 + Math.random() * 12];
+  game.shopAt = [5 + Math.random() * 8];
   if (Math.random() < 0.5) game.shopAt.push(24 + Math.random() * 12);
   $("shop").classList.add("hidden-shop");
   game.player = playerName;
@@ -328,13 +328,13 @@ function splat(x, y) {
 function checkSurprises() {
   const egg = $("big-egg");
   const c = game.count;
-  if (c >= 20 && !game.surprises.has(20)) {
-    game.surprises.add(20);
+  if (c >= 12 && !game.surprises.has(12)) {
+    game.surprises.add(12);
     setTimeout(() => { say("Okay. You earned a little dance.", 1800); egg.classList.add("wiggle"); }, 300);
     setTimeout(() => egg.classList.remove("wiggle"), 1900);
   }
-  if (c >= 50 && !game.surprises.has(50)) {
-    game.surprises.add(50);
+  if (c >= 35 && !game.surprises.has(35)) {
+    game.surprises.add(35);
     setTimeout(() => { sfx.ding(); say("Sunglasses mode. Don't talk to me.", 1800); egg.classList.add("cool"); }, 400);
   }
 }
