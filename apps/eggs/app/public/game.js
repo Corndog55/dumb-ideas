@@ -408,13 +408,13 @@ function endRound() {
     saveStats(stats);
     $("over-title").textContent = best && game.count > 0 ? "New best!" : "Time's up";
     $("over-prize").textContent = `You won a ${prize.icon} ${prize.name}.`;
-    setShare(`I fed the Big Egg ${game.fed} eggs. He says it was ${game.count}. I won a ${prize.name} ${prize.icon}. Your turn.`);
+    setShare(`The Big Egg says I fed him ${game.count} eggs. I won a ${prize.name} ${prize.icon}. Your turn.`);
     $("next-btn").textContent = "Again";
   } else {
     party.scores[party.turn] = { fed: game.fed, count: game.count };
     $("over-title").textContent = `${game.player}: done`;
     $("over-prize").textContent = "";
-    setShare(`I fed the Big Egg ${game.fed} eggs. He says it was ${game.count}. Your turn.`);
+    setShare(`The Big Egg says I fed him ${game.count} eggs. Your turn.`);
     const last = party.turn === party.players.length - 1;
     $("next-btn").textContent = last ? "See who won" : `Next: ${party.players[party.turn + 1]}`;
   }
