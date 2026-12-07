@@ -12,4 +12,4 @@ sometimes he takes some away. Your score is whatever the Egg says. Surprises at 
 Static files in `app/public` (index.html, style.css, game.js), served by the template's tiny Node server.
 No data is stored on the server.
 - A fake "buy more eggs?" popup pauses each round once or twice at random. Nothing is sold or collected; every button just resumes.
-- Share button at the end of a round and on party results: phone share sheet when available, else X, Facebook, Text and Copy. og-timesup.png (a sample time's-up screen) is the link preview image.
+- Share button at the end of a round and on party results: phone share sheet when available, else X, Facebook, Text and Copy. og-end.png (a sample time's-up screen) is the link preview image.

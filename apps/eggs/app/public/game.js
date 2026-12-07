@@ -398,7 +398,6 @@ function endRound() {
   const prize = prizeFor(game.count);
   const tier = game.count >= 60 ? 3 : game.count >= NUDE_AT ? 2 : game.count >= 10 ? 1 : 0;
   const stats = loadStats();
-  $("over-fed").textContent = game.fed;
   $("over-count").textContent = game.count;
   $("over-quote").textContent = `"${pick(OVER_QUOTES[tier])}"`;
 
