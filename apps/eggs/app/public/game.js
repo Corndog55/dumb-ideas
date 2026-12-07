@@ -474,10 +474,7 @@ function showResults() {
     const left = document.createElement("span");
     left.textContent = `${i + 1}. ${r.name}`;
     const right = document.createElement("span");
-    right.textContent = `${r.count} `;
-    const sm = document.createElement("small");
-    sm.textContent = `(fed ${r.fed})`;
-    right.append(sm);
+    right.textContent = `${r.count}`;
     li.append(left, right);
     list.append(li);
   });
