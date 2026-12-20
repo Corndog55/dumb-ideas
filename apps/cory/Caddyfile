@@ -1,0 +1,12 @@
+# Cory's personal site. Also answers for corypmurphy.com once that domain's
+# DNS points at the tunnel (see apps/cory/README.md).
+http://cory.{$DOMAIN}, http://corypmurphy.com {
+	# Pages and scripts must revalidate, or Cloudflare keeps old copies for hours after a deploy.
+	# "?" only fills in a header when the app sent none, so app-set caching still wins.
+	header ?Cache-Control "no-cache"
+	reverse_proxy cory-app:3000
+}
+
+http://www.corypmurphy.com {
+	redir https://corypmurphy.com{uri} permanent
+}
