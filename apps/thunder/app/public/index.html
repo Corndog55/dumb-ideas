@@ -293,23 +293,15 @@
   </div>
 </footer>
 
+<audio id="line" src="/audio/wildest-ride.mp3" preload="auto"></audio>
 <script>
-  // Reads the line aloud with the browser's built-in voice, slowed down and lowered for a prospector feel.
+  // Plays Cory's recording of the line from the start on each click.
   const btn = document.getElementById("play");
-  const LINE = "Hang on to them hats and glasses, 'cause this here's the wildest ride in the wilderness!";
-  if (!("speechSynthesis" in window)) {
-    btn.hidden = true;
-  } else {
-    btn.addEventListener("click", () => {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(LINE);
-      u.rate = 0.85; u.pitch = 0.5;
-      const voices = speechSynthesis.getVoices();
-      const male = voices.find(v => /en[-_]US/i.test(v.lang) && /\bmale|fred|david|alex|daniel|guy/i.test(v.name));
-      if (male) u.voice = male;
-      speechSynthesis.speak(u);
-    });
-  }
+  const line = document.getElementById("line");
+  btn.addEventListener("click", () => {
+    line.currentTime = 0;
+    line.play();
+  });
 </script>
 </body>
 </html>
