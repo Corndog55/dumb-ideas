@@ -1,0 +1,11 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Murphy;Cory;Patrick;;PE, RCDD
+FN:Cory P. Murphy
+ORG:ELEN Consulting, Inc.
+TITLE:Electrical Engineer
+EMAIL;TYPE=WORK:CMurphy@ElenConsulting.com
+TEL;TYPE=WORK,VOICE:+1-619-550-1085
+ADR;TYPE=WORK:;Suite 220;9150 Chesapeake Dr.;San Diego;CA;92123;USA
+URL:https://corypmurphy.com
+END:VCARD
