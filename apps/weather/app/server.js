@@ -11,8 +11,12 @@ const TYPES = {
   ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon",
 };
 
-// Only the greater San Diego area, so this can't be used as an open proxy.
-const BOX = { latMin: 32.4, latMax: 33.6, lonMin: -117.7, lonMax: -116.0 };
+// Only the areas on the place list, so this can't be used as an open proxy.
+const BOXES = [
+  { latMin: 32.4, latMax: 33.6, lonMin: -117.7, lonMax: -116.0 }, // greater San Diego
+  { latMin: 34.3, latMax: 34.55, lonMin: -118.75, lonMax: -118.4 }, // Santa Clarita Valley (Valencia)
+];
+const allowed = (lat, lon) => BOXES.some((b) => lat >= b.latMin && lat <= b.latMax && lon >= b.lonMin && lon <= b.lonMax);
 const TTL = 10 * 60 * 1000;
 const NWS_HEADERS = {
   "user-agent": "(almostcertian.com weather page, github.com/Corndog55/dumb-ideas)",
@@ -95,8 +99,8 @@ createServer(async (req, res) => {
     // Round to about 1 km so nearby requests share a cache entry.
     const lat = Math.round(Number(url.searchParams.get("lat")) * 100) / 100;
     const lon = Math.round(Number(url.searchParams.get("lon")) * 100) / 100;
-    if (!(lat >= BOX.latMin && lat <= BOX.latMax && lon >= BOX.lonMin && lon <= BOX.lonMax)) {
-      return send(res, 400, { error: "That spot is outside the San Diego area." });
+    if (!allowed(lat, lon)) {
+      return send(res, 400, { error: "That spot is outside the areas this page covers." });
     }
     try {
       return send(res, 200, await weather(lat, lon));
