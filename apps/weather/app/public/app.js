@@ -17,6 +17,7 @@ const PLACES = [
   ["ramona", "Ramona", 33.0417, -116.8681],
   ["carlsbad", "Carlsbad", 33.1581, -117.3506],
   ["oceanside", "Oceanside", 33.1959, -117.3795],
+  ["valencia", "Valencia (Santa Clarita)", 34.4434, -118.6098],
 ].map(([id, name, lat, lon]) => ({ id, name, lat, lon }));
 
 const HOUR = 3600 * 1000;
