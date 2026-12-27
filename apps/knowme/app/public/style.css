@@ -80,9 +80,63 @@ summary { cursor: pointer; }
 .faces .avatar { box-shadow: 0 0 0 2px var(--card); }
 .faces .avatar + .avatar { margin-left: -.5em; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
-.seg button, .chip { border: 2px solid var(--line); background: none; border-radius: 12px; min-height: 46px; font-weight: 700; padding: 6px 12px; }
-.seg button.on, .chip.on { background: var(--you-soft); border-color: var(--you); }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg button { border: 2px solid var(--line); background: none; border-radius: 12px; min-height: 46px; font-weight: 700; padding: 6px 12px; }
+.seg button.on { background: var(--you-soft); border-color: var(--you); }
+
+/* Host setup: exactly one screen tall, and only .packs scrolls. */
+body.one-page { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.one-page main { flex: 1; min-height: 0; width: 100%; padding-bottom: 10px; }
+.setup { display: flex; flex-direction: column; gap: 10px; height: 100%; }
+.setup > * { flex: none; }
+.setup-invite { display: flex; align-items: center; gap: 8px; }
+.setup-invite .sub { font-size: .8rem; line-height: 1; }
+.setup-invite .bigcode { font-size: 1.7rem; line-height: 1.1; white-space: nowrap; }
+.setup-invite .btn { padding: 8px 12px; }
+.qr { flex: none; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: #fff; }
+.qr img { display: block; width: 100%; }
+.qr-big { text-align: center; }
+.qr-big img { width: min(100%, 50dvh); background: #fff; border-radius: 14px; }
+.setup-people { background: var(--you-soft); border-radius: 16px; padding: 8px 10px; }
+.setup-people .row { flex-wrap: nowrap; }
+.setup-people .grow > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.setup-people .pair-done { text-align: left; }
+.setup-people .faces .avatar { box-shadow: 0 0 0 2px var(--you-soft); }
+.strip { display: flex; gap: 6px; overflow-x: auto; margin-top: 6px; }
+.strip .person { flex: none; flex-direction: row; max-width: 11em; min-height: 44px; padding: 4px 12px 4px 6px; background: var(--card); border-radius: 999px; }
+.strip .person span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.setup-count { display: flex; align-items: center; gap: 12px; }
+.setup-count .seg button { min-height: 44px; padding: 4px; }
+.setup .packs-box { flex: 1 1 0; min-height: 130px; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.packs-head { display: flex; align-items: center; padding: 0 4px 0 14px; border-bottom: 1px solid var(--line); }
+.packs-head .btn { padding: 8px 10px; }
+.packs { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.pack { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 14px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; font-weight: 700; }
+.pack:last-child { border-bottom: 0; }
+.pack .sub { font-weight: 400; }
+.pack.on { background: var(--you-soft); }
+.pack:focus-visible { outline-offset: -3px; }
+.pack-emoji { font-size: 1.3rem; line-height: 1; }
+.check { flex: none; width: 26px; height: 26px; border: 2px solid var(--muted); border-radius: 8px; display: grid; place-items: center; font-weight: 900; line-height: 1; }
+.pack.on .check { background: var(--you); border-color: var(--you); color: var(--on); }
+.sheet-end { margin-top: 12px; }
+@media (max-width: 350px) {
+  .setup-invite { gap: 6px; }
+  .setup-invite .bigcode { font-size: 1.25rem; letter-spacing: .06em; }
+  .setup-invite .btn { padding: 8px; }
+}
+@media (max-height: 620px) {
+  .one-page .top { display: none; }
+  .one-page main { padding-top: 8px; }
+  .setup { gap: 7px; }
+  .setup .switch .sub { display: none; }
+  .setup .switch { min-height: 44px; }
+}
+/* Too short for one page (a phone on its side): scroll normally. */
+@media (max-height: 460px) {
+  body.one-page { display: block; height: auto; }
+  .setup, .packs { height: auto; overflow: visible; }
+  .setup .packs-box { flex: none; }
+}
 
 /* A round */
 .round { display: flex; align-items: center; gap: 12px; font-size: .9rem; font-weight: 700; color: var(--muted); }
