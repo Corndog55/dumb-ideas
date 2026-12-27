@@ -1,8 +1,8 @@
 // How Well Do You Know Me: static site plus a small JSON API. Data is one JSON file in DATA_DIR.
 // Profiles come from profiles.js (a pinned copy of shared/profiles/v2; don't edit it here).
 import { createServer } from "node:http";
-import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
-import { randomInt, randomUUID } from "node:crypto";
+import { readFile, readdir, writeFile, rename, mkdir } from "node:fs/promises";
+import { createHash, randomInt, randomUUID } from "node:crypto";
 import { extname, join, normalize } from "node:path";
 import QRCode from "qrcode";
 import { createProfiles } from "./profiles.js";
@@ -50,6 +50,12 @@ for (const [code, g] of Object.entries(data.games)) {
 }
 
 const profiles = createProfiles({ data, save });
+
+// A fingerprint of the page's files. It goes into index.html and onto every game reply, so a page
+// left open (or restored by the browser) across a deploy can tell it is out of date and reload.
+const buildHash = createHash("sha256");
+for (const f of (await readdir(PUBLIC)).sort()) buildHash.update(await readFile(join(PUBLIC, f)));
+const BUILD = buildHash.digest("hex").slice(0, 12);
 
 // ---------- game rules ----------
 //
@@ -203,7 +209,7 @@ function view(g, me) {
 // ---------- HTTP ----------
 
 function json(res, status, body) {
-  res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
+  res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store", "x-build": BUILD });
   res.end(JSON.stringify(body));
 }
 
@@ -231,7 +237,8 @@ function applySettings(g, b) {
     g.count = b.count;
   }
   // Changes are sent as what to turn on or off, so quick taps in a row can't undo each other.
-  const on = new Set(g.packs);
+  // Pages opened before that change send the whole list as packs instead.
+  const on = new Set(Array.isArray(b.packs) ? b.packs : g.packs);
   for (const id of Array.isArray(b.off) ? b.off : []) on.delete(id);
   for (const id of Array.isArray(b.on) ? b.on : []) on.add(id);
   g.packs = PACKS.map((p) => p.id).filter((id) => on.has(id));
@@ -427,7 +434,8 @@ createServer(async (req, res) => {
   try {
     if (url.pathname.startsWith("/api/")) return await handleApi(req, res, url);
     const rel = normalize(url.pathname === "/" ? "/index.html" : url.pathname).replace(/^(\.\.[/\\])+/, "");
-    const body = await readFile(join(PUBLIC, rel));
+    let body = await readFile(join(PUBLIC, rel));
+    if (rel === "/index.html") body = body.toString("utf8").replaceAll("__BUILD__", BUILD);
     res.writeHead(200, { "content-type": TYPES[extname(rel)] || "application/octet-stream", "cache-control": "no-cache" });
     res.end(body);
   } catch (e) {
