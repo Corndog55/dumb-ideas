@@ -10,6 +10,7 @@ let counts = [];
 let game = null; // current game view from the server
 let gameJson = ""; // last response, to skip redraws when nothing changed
 let picks = { key: "", self: null, guess: null }; // answers tapped but not locked in yet
+let packTaps = {}; // packs just tapped on or off, shown right away while the server catches up
 let pollTimer = null;
 let sheetOpen = false;
 let routeId = 0; // goes up on every page change, so a late reply can't draw over a newer page
@@ -29,12 +30,20 @@ function h(tag, attrs = {}, ...kids) {
   return el;
 }
 
+// After a deploy, a page that was already open reloads itself (once per version, so it can't loop).
+function reloadIfOld(build) {
+  if (!build || build === document.documentElement.dataset.build || sessionStorage.getItem("reloadedFor") === build) return;
+  sessionStorage.setItem("reloadedFor", build);
+  location.reload();
+}
+
 async function api(path, opts = {}) {
   const res = await fetch(path, {
     method: opts.method || "GET",
     headers: opts.body ? { "content-type": "application/json" } : {},
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
+  reloadIfOld(res.headers.get("x-build"));
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(body.error || "Something went wrong"), { status: res.status });
   return body;
@@ -487,9 +496,17 @@ function drawSettings(g) {
     h("div", { class: "seg", role: "group", "aria-label": "How many questions" }, counts.map((n) =>
       h("button", { class: n === g.count ? "on" : "", "aria-pressed": String(n === g.count), onclick: act(() => send("settings", { count: n })) }, n))),
     h("div", { class: "chips" }, packs.map((p) => {
-      const on = g.packs.includes(p.id);
-      return h("button", { class: `chip${on ? " on" : ""}`, "aria-pressed": String(on), onclick: act(() =>
-        send("settings", { [on ? "off" : "on"]: [p.id] })) }, `${p.emoji} ${p.name}`);
+      const on = packTaps[p.id] ?? g.packs.includes(p.id);
+      return h("button", { class: `chip${on ? " on" : ""}`, "aria-pressed": String(on), onclick: act(async () => {
+        packTaps[p.id] = !on;
+        draw();
+        try {
+          await send("settings", { [on ? "off" : "on"]: [p.id] });
+        } finally {
+          delete packTaps[p.id];
+          if (game?.phase === "lobby" && !sheetOpen) draw();
+        }
+      }) }, `${p.emoji} ${p.name}`);
     })),
     h("div", { class: "row" },
       h("button", { class: "btn small", onclick: act(() => send("settings", { on: packs.filter((p) => !p.optIn).map((p) => p.id) })) }, "Pick all"),
