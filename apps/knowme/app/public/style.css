@@ -138,6 +138,8 @@ body.one-page { display: flex; flex-direction: column; height: 100vh; height: 10
   .setup .packs-box { flex: none; }
 }
 
+.away { display: flex; align-items: center; gap: 12px; border: 2px solid var(--gold); }
+
 /* A round */
 .round { display: flex; align-items: center; gap: 12px; font-size: .9rem; font-weight: 700; color: var(--muted); }
 .dots, .bar { flex: 1; height: 8px; border-radius: 9px; background: var(--btn); overflow: hidden; }
