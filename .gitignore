@@ -7,3 +7,4 @@ deploy.log.old
 .deploy-failed
 apps/workout/app/data/
 apps/tasting/app/data/
+apps/knowme/app/data/

@@ -1,0 +1,18 @@
+services:
+  app:
+    extends:
+      file: ../_common.yml
+      service: app
+    build: ./app
+    container_name: knowme-app
+    volumes:
+      - knowme_data:/data
+    networks:
+      - web
+
+volumes:
+  knowme_data:
+
+networks:
+  web:
+    external: true
