@@ -16,7 +16,7 @@ People without a partner can watch.
 
 ## Questions
 
-All in `app/questions.js`, grouped in packs. The notes at the top explain the format. Edits apply to new games; a game in progress keeps its own copy.
+All in `app/questions.js`, grouped in packs. The notes at the top explain the format. The Spicy pack is flirty, not explicit, and stays off until the host turns it on. Edits apply to new games; a game in progress keeps its own copy.
 
 ## Profiles
 

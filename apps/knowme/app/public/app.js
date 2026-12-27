@@ -489,9 +489,14 @@ function drawSettings(g) {
     h("div", { class: "chips" }, packs.map((p) => {
       const on = g.packs.includes(p.id);
       return h("button", { class: `chip${on ? " on" : ""}`, "aria-pressed": String(on), onclick: act(() =>
-        send("settings", { packs: on ? g.packs.filter((x) => x !== p.id) : [...g.packs, p.id] })) }, `${p.emoji} ${p.name}`);
+        send("settings", { [on ? "off" : "on"]: [p.id] })) }, `${p.emoji} ${p.name}`);
     })),
-    h("button", { class: "btn primary wide", disabled: !g.couples.length, onclick: act(() => send("start")) }, "Start the game"),
+    h("div", { class: "row" },
+      h("button", { class: "btn small", onclick: act(() => send("settings", { on: packs.filter((p) => !p.optIn).map((p) => p.id) })) }, "Pick all"),
+      h("button", { class: "btn small", onclick: act(() => send("settings", { off: packs.map((p) => p.id) })) }, "Clear"),
+      h("span", { class: "muted small grow" }, packs.some((p) => p.optIn && !g.packs.includes(p.id)) ? "Spicy stays off until you tap it." : "")),
+    h("button", { class: "btn primary wide", disabled: !g.couples.length || !g.packs.length, onclick: act(() => send("start")) }, "Start the game"),
+    !g.packs.length ? h("p", { class: "muted small center" }, "Pick at least one kind of question.") : null,
     !g.couples.length
       ? h("p", { class: "muted small center" }, "Needs at least one couple.")
       : single ? h("p", { class: "muted small center" }, `${g.unpaired.map((p) => (p.id === me.id ? "You" : p.name)).join(", ")} ${single === 1 && g.unpaired[0].id !== me.id ? "has" : "have"} no partner yet and will only watch.`) : null,
