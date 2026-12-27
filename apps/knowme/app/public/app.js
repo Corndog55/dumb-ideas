@@ -711,13 +711,13 @@ function drawTv(s) {
       h("div", { class: "tv-people" }, s.couples.map((c) => h("div", { class: "tv-pair" }, [c.a, c.b].map((p) => h("div", { class: p.done ? "done" : "" }, av(p.avatar, 72), h("span", {}, p.done ? `${p.name} ✓` : p.name)))))),
     ];
   } else if (s.phase === "reveal") {
-    body = [h("h1", { class: "ask" }, s.question), h("div", { class: `tv-grid${s.couples.length > 3 ? " many" : ""}` }, ranked(s.couples).map((c) => {
+    body = [h("h1", { class: "ask" }, s.question), h("div", { class: `tv-grid${s.couples.length > 2 ? " many" : ""}` }, ranked(s.couples).map((c) => {
       const card = resultCard(c, false);
       card.append(h("div", { class: "total" }, `Total ${c.score}`));
       return card;
     }))];
   } else {
-    body = [h("h1", { class: "ask" }, winnerText(s.couples)), h("div", { class: `tv-grid${s.couples.length > 3 ? " many" : ""}` }, ranked(s.couples).map((c) => finalCard(c, s.couples.length === 1)))];
+    body = [h("h1", { class: "ask" }, winnerText(s.couples)), h("div", { class: `tv-grid${s.couples.length > 2 ? " many" : ""}` }, ranked(s.couples).map((c) => finalCard(c, s.couples.length === 1)))];
   }
   main.replaceChildren(...[head, body].flat());
 }
