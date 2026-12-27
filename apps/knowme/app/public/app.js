@@ -13,6 +13,7 @@ let picks = { key: "", self: null, guess: null }; // answers tapped but not lock
 let packTaps = {}; // packs just tapped on or off, shown right away while the server catches up
 let pollTimer = null;
 let sheetOpen = false;
+let sheetUpdate = null; // redraws the open sheet when the game changes, if it wants that
 let routeId = 0; // goes up on every page change, so a late reply can't draw over a newer page
 
 // ---------- tiny helpers ----------
@@ -107,6 +108,7 @@ function route() {
   game = null;
   gameJson = "";
   closeSheet();
+  document.body.classList.remove("one-page");
   const tv = location.hash.match(/^#\/tv\/([A-Za-z]{4})$/);
   document.body.classList.toggle("tv", Boolean(tv));
   if (tv) return openTv(tv[1].toUpperCase()); // the TV screen needs no profile
@@ -274,6 +276,7 @@ function showSheet(...kids) {
 
 function closeSheet() {
   document.getElementById("sheet")?.remove();
+  sheetUpdate = null;
   if (sheetOpen) {
     sheetOpen = false;
     if (game) draw(); // apply anything that arrived while the sheet was open
@@ -399,7 +402,7 @@ function setGame(g) {
   if (picks.key !== roundKey(g)) picks = { key: roundKey(g), self: null, guess: null };
   const moved = !old || roundKey(old) !== roundKey(g);
   if (moved && old && sheetOpen) closeSheet(); // draws the new round too
-  if (sheetOpen) return; // catches up when the sheet closes
+  if (sheetOpen) return void sheetUpdate?.(); // the page catches up when the sheet closes
   // While someone is picking, only the waiting line changes, so a tap never lands on a redrawn button.
   const waiting = document.getElementById("waiting");
   if (!moved && choosing(old) && choosing(g) && waiting && old.isHost === g.isHost
@@ -415,7 +418,11 @@ function draw() {
   const g = game;
   if (!g.joined) return drawJoin(g);
   const body = { lobby: drawLobby, play: drawPlay, show: drawShow, reveal: drawReveal, done: drawDone }[g.phase](g);
-  main.replaceChildren(...[body, drawTools(g)].flat().filter(Boolean));
+  const setup = g.isHost && g.phase === "lobby";
+  document.body.classList.toggle("one-page", setup);
+  const scrolled = main.querySelector(".packs")?.scrollTop ?? 0;
+  main.replaceChildren(...[body, setup ? null : drawTools(g)].flat().filter(Boolean)); // setup has its own
+  if (setup) main.querySelector(".packs").scrollTop = scrolled;
   fitCard();
 }
 
@@ -434,41 +441,50 @@ function coupleFaces(c, size = 36) {
 }
 const coupleName = (c) => `${c.a.name} & ${c.b.name}`;
 
-function drawInvite(g) {
+function shareLink(g) {
   const link = `${location.origin}/#/g/${g.code}`;
+  return act(async () => {
+    if (navigator.share) {
+      try { await navigator.share({ title: "How well do you know me?", text: "Join our couples game:", url: link }); } catch { /* closed */ }
+    } else {
+      await navigator.clipboard.writeText(link);
+      toast("Link copied");
+    }
+  });
+}
+
+const qr = (g) => h("img", { src: `/api/qr?code=${g.code}`, alt: `QR code to join game ${g.code}` });
+
+function drawInvite(g) {
   return h("div", { class: "card" },
     h("div", { class: "invite" },
-      h("img", { src: `/api/qr?code=${g.code}`, alt: `QR code to join game ${g.code}` }),
+      qr(g),
       h("div", {},
         h("div", { class: "muted small" }, "Scan, or enter this code"),
         h("div", { class: "bigcode" }, g.code),
-        h("button", { class: "btn small", onclick: act(async () => {
-          if (navigator.share) {
-            try { await navigator.share({ title: "How well do you know me?", text: "Join our couples game:", url: link }); } catch { /* closed */ }
-          } else {
-            await navigator.clipboard.writeText(link);
-            toast("Link copied");
-          }
-        }) }, "Share link"),
+        h("button", { class: "btn small", onclick: shareLink(g) }, "Share link"),
       ),
     ),
   );
 }
 
+// Everyone in the lobby: couples first, then people without a partner.
+function playerList(g, extra = () => null) {
+  return [
+    g.couples.map((c) => h("div", { class: "list-item" }, coupleFaces(c), h("div", { class: "grow" }, coupleName(c)),
+      c.id === g.mine?.coupleId ? h("span", { class: "tag on" }, "you") : null)),
+    g.unpaired.map((p) => h("div", { class: "list-item" }, av(p.avatar, 36), h("div", { class: "grow" }, p.id === me.id ? `${p.name} (you)` : p.name), h("span", { class: "tag" }, "no partner yet"), extra(p))),
+  ].flat();
+}
+
+const personBtn = (p, size) => h("button", { class: "person", onclick: act(() => send("pair", { id: p.id })) }, av(p.avatar, size), h("span", {}, p.name));
+
 function drawLobby(g) {
+  if (g.isHost) return drawSetup(g);
   const mine = g.couples.find((c) => c.id === g.mine?.coupleId);
   const free = g.unpaired.filter((p) => p.id !== me.id);
-  const removeBtn = (p) => g.isHost && p.id !== me.id
-    ? h("button", { class: "btn ghost small", "aria-label": `Remove ${p.name}`, onclick: () => showSheet(
-        h("h2", {}, `Remove ${p.name}?`),
-        h("p", {}, "They can join again with the code."),
-        h("div", { class: "row" },
-          h("button", { class: "btn grow", onclick: closeSheet }, "Cancel"),
-          h("button", { class: "btn primary grow", onclick: act(async () => { closeSheet(); await send("remove", { id: p.id }); }) }, "Remove"))) }, "✕")
-    : null;
-
   return [
-    h("h1", {}, g.isHost ? "Your game" : `${g.host.name}'s game`),
+    h("h1", {}, `${g.host.name}'s game`),
     mine
       ? h("div", { class: "card pair-done" },
           coupleFaces(mine, 64),
@@ -477,52 +493,92 @@ function drawLobby(g) {
       : h("div", { class: "card" },
           h("h2", {}, "Tap your partner"),
           free.length
-            ? h("div", { class: "people" }, free.map((p) => h("button", { class: "person", onclick: act(() => send("pair", { id: p.id })) }, av(p.avatar, 56), h("span", {}, p.name))))
+            ? h("div", { class: "people" }, free.map((p) => personBtn(p, 56)))
             : h("p", { class: "muted" }, "They'll show up here once they join on their own phone.")),
     drawInvite(g),
     h("h2", {}, g.couples.length ? `${plural(g.couples.length, "couple")} ready` : "No couples yet"),
-    g.couples.length || free.length
-      ? h("div", { class: "card" },
-          g.couples.map((c) => h("div", { class: "list-item" }, coupleFaces(c), h("div", { class: "grow" }, coupleName(c)),
-            c.id === g.mine?.coupleId ? h("span", { class: "tag on" }, "you") : null)),
-          g.unpaired.map((p) => h("div", { class: "list-item" }, av(p.avatar, 36), h("div", { class: "grow" }, p.id === me.id ? `${p.name} (you)` : p.name), h("span", { class: "tag" }, "no partner yet"), removeBtn(p))))
-      : null,
-    g.isHost ? drawSettings(g) : h("p", { class: "muted center" }, `${plural(g.count, "question")}. Waiting for ${g.host.name} to start.`),
+    h("div", { class: "card" }, playerList(g)),
+    h("p", { class: "muted center" }, `${plural(g.count, "question")}. Waiting for ${g.host.name} to start.`),
   ];
 }
 
-function drawSettings(g) {
-  const single = g.unpaired.length;
-  return h("div", { class: "card stack" },
-    h("h2", {}, "Questions"),
-    h("div", { class: "seg", role: "group", "aria-label": "How many questions" }, counts.map((n) =>
-      h("button", { class: n === g.count ? "on" : "", "aria-pressed": String(n === g.count), onclick: act(() => send("settings", { count: n })) }, n))),
-    h("div", { class: "chips" }, packs.map((p) => {
-      const on = packTaps[p.id] ?? g.packs.includes(p.id);
-      return h("button", { class: `chip${on ? " on" : ""}`, "aria-pressed": String(on), onclick: act(async () => {
-        packTaps[p.id] = !on;
-        draw();
-        try {
-          await send("settings", { [on ? "off" : "on"]: [p.id] });
-        } finally {
-          delete packTaps[p.id];
-          if (game?.phase === "lobby" && !sheetOpen) draw();
-        }
-      }) }, `${p.emoji} ${p.name}`);
-    })),
-    h("div", { class: "row" },
-      h("button", { class: "btn small", onclick: act(() => send("settings", { on: packs.filter((p) => !p.optIn).map((p) => p.id) })) }, "Pick all"),
-      h("button", { class: "btn small", onclick: act(() => send("settings", { off: packs.map((p) => p.id) })) }, "Clear"),
-      h("span", { class: "muted small grow" }, packs.some((p) => p.optIn && !g.packs.includes(p.id)) ? "Spicy stays off until you tap it." : "")),
+// The host's lobby. It fills the screen exactly; only the list of packs scrolls.
+function drawSetup(g) {
+  const mine = g.couples.find((c) => c.id === g.mine?.coupleId);
+  const free = g.unpaired.filter((p) => p.id !== me.id);
+  const isOn = (p) => packTaps[p.id] ?? g.packs.includes(p.id);
+  const chosen = packs.filter(isOn).length;
+  const status = [
+    g.couples.length ? `${plural(g.couples.length, "couple")}${mine && free.length ? "" : " ready"}` : null,
+    mine && free.length ? `${free.length} unpaired` : null,
+  ].filter(Boolean).join(" · ");
+  return h("div", { class: "setup" },
+    h("div", { class: "setup-invite" },
+      h("button", { class: "qr", "aria-label": "Show a big QR code", onclick: () => showSheet(
+        h("h2", { class: "center" }, "Scan to join"), h("div", { class: "qr-big" }, qr(g), h("div", { class: "bigcode" }, g.code)),
+        h("button", { class: "btn wide", onclick: closeSheet }, "Done")) }, qr(g)),
+      h("div", { class: "grow" }, h("div", { class: "sub" }, "Game code"), h("div", { class: "bigcode" }, g.code)),
+      h("button", { class: "btn small", onclick: shareLink(g) }, "Share"),
+      h("a", { class: "btn small link", href: `#/tv/${g.code}`, target: "_blank", rel: "noopener", "aria-label": "Open the TV screen" }, "📺 TV")),
+    h("div", { class: "setup-people" },
+      mine
+        ? h("div", { class: "row pair-done" }, coupleFaces(mine, 34),
+            h("div", { class: "grow" }, h("b", {}, `You & ${g.mine.partner.name}`), h("div", { class: "sub" }, status)),
+            h("button", { class: "btn small", onclick: () => playersSheet() }, "Players"))
+        : [
+            h("div", { class: "row" },
+              h("div", { class: "grow" }, h("b", {}, free.length ? "Tap your partner" : "Waiting for your partner to join"), status ? h("div", { class: "sub" }, status) : null),
+              h("button", { class: "btn small", onclick: () => playersSheet() }, "Players")),
+            free.length ? h("div", { class: "strip" }, free.map((p) => personBtn(p, 30))) : null,
+          ]),
+    h("div", { class: "setup-count" }, h("b", { id: "count-label" }, "Questions"),
+      h("div", { class: "seg grow", role: "group", "aria-labelledby": "count-label" }, counts.map((n) =>
+        h("button", { class: n === g.count ? "on" : "", "aria-pressed": String(n === g.count), onclick: act(() => send("settings", { count: n })) }, n)))),
+    h("div", { class: "packs-box" },
+      h("div", { class: "packs-head" }, h("b", { class: "grow" }, `Packs (${chosen} of ${packs.length})`),
+        h("button", { class: "btn ghost small", onclick: act(() => send("settings", { on: packs.filter((p) => !p.optIn).map((p) => p.id) })) }, "Pick all"),
+        h("button", { class: "btn ghost small", onclick: act(() => send("settings", { off: packs.map((p) => p.id) })) }, "Clear")),
+      h("div", { class: "packs" }, packs.map((p) => packRow(p, isOn(p))))),
     h("label", { class: "switch" },
       h("input", { type: "checkbox", checked: g.showCards, onchange: act((e) => send("settings", { showCards: e.currentTarget.checked })) }),
-      h("span", {}, h("b", {}, "Hold up your guesses"), h("span", { class: "sub" }, "Before each result, every phone shows its guess in big letters to turn around and show your partner."))),
-    h("button", { class: "btn primary wide", disabled: !g.couples.length || !g.packs.length, onclick: act(() => send("start")) }, "Start the game"),
-    !g.packs.length ? h("p", { class: "muted small center" }, "Pick at least one kind of question.") : null,
-    !g.couples.length
-      ? h("p", { class: "muted small center" }, "Needs at least one couple.")
-      : single ? h("p", { class: "muted small center" }, `${g.unpaired.map((p) => (p.id === me.id ? "You" : p.name)).join(", ")} ${single === 1 && g.unpaired[0].id !== me.id ? "has" : "have"} no partner yet and will only watch.`) : null,
+      h("span", {}, h("b", {}, "Hold up your guesses"), h("span", { class: "sub" }, "In big letters, before the results"))),
+    h("button", { class: "btn primary wide", disabled: !g.couples.length || !g.packs.length, onclick: act(() => send("start")) },
+      !g.couples.length ? "Needs at least one couple" : !g.packs.length ? "Pick at least one pack" : "Start the game"),
   );
+}
+
+function packRow(p, on) {
+  return h("button", { class: `pack${on ? " on" : ""}`, "aria-pressed": String(on), onclick: act(async () => {
+    packTaps[p.id] = !on;
+    draw();
+    try {
+      await send("settings", { [on ? "off" : "on"]: [p.id] });
+    } finally {
+      delete packTaps[p.id];
+      if (game?.phase === "lobby" && !sheetOpen) draw();
+    }
+  }) },
+    h("span", { class: "pack-emoji" }, p.emoji),
+    h("span", { class: "grow" }, p.name, p.optIn && !on ? h("span", { class: "sub" }, " · off until you tap it") : null),
+    h("span", { class: "check", "aria-hidden": "true" }, on ? "✓" : ""));
+}
+
+// Who's in the game, for the host. Stays current while it's open.
+function playersSheet() {
+  const removeBtn = (p) => p.id === me.id ? null : h("button", { class: "btn ghost small", "aria-label": `Remove ${p.name}`, onclick: () => showSheet(
+    h("h2", {}, `Remove ${p.name}?`),
+    h("p", {}, "They can join again with the code."),
+    h("div", { class: "row" },
+      h("button", { class: "btn grow", onclick: () => playersSheet() }, "Cancel"),
+      h("button", { class: "btn primary grow", onclick: act(async () => { await send("remove", { id: p.id }); playersSheet(); }) }, "Remove"))) }, "✕");
+  const list = h("div", {});
+  const fill = () => list.replaceChildren(...playerList(game, removeBtn),
+    ...[game.mine ? h("button", { class: "btn ghost small wide", onclick: act(async () => { await send("unpair"); closeSheet(); }) }, `${game.mine.partner.name} isn't your partner? Undo`) : null,
+      game.unpaired.length ? h("p", { class: "muted small" }, "Anyone without a partner only watches.") : null].filter(Boolean));
+  showSheet(h("h2", {}, "Players"), list,
+    h("div", { class: "row sheet-end" }, leaveBtn(game), h("div", { class: "grow" }), h("button", { class: "btn", onclick: closeSheet }, "Done")));
+  fill();
+  sheetUpdate = fill;
 }
 
 function roundHead(g) {
@@ -694,13 +750,18 @@ function drawDone(g) {
   ].flat(3);
 }
 
-function drawTools(g) {
-  const live = ["play", "show", "reveal"].includes(g.phase);
-  const round = g.round;
-  const leave = sureBtn("Leave game", live && g.mine ? "Tap again: this takes your couple out" : "Tap again to leave", async () => {
+const isLive = (g) => ["play", "show", "reveal"].includes(g.phase);
+
+function leaveBtn(g) {
+  return sureBtn("Leave game", isLive(g) && g.mine ? "Tap again: this takes your couple out" : "Tap again to leave", async () => {
     await api(`/api/games/${g.code}/leave`, { method: "POST", body: {} });
     location.hash = "#/";
   });
+}
+
+function drawTools(g) {
+  const live = isLive(g);
+  const round = g.round;
   return h("div", { class: "tools" },
     h("a", { class: "btn small link", href: `#/tv/${g.code}`, target: "_blank", rel: "noopener" }, "📺 TV screen"),
     g.isHost && g.phase === "play" ? [
@@ -708,7 +769,7 @@ function drawTools(g) {
       sureBtn("Stop waiting", "Tap again: missing answers get no points", () => send("reveal", { round })),
     ] : null,
     g.isHost && live ? sureBtn("End early", "Tap again to end the game", () => send("end")) : null,
-    leave,
+    leaveBtn(g),
   );
 }
 
