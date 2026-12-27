@@ -50,6 +50,21 @@ for (const [code, g] of Object.entries(data.games)) {
   if (Date.parse(g.created) < cutoff) delete data.games[code];
 }
 
+// Names a question in data.seen: a short hash of its text, so rewording a question makes it new again.
+const questionKey = (q) => createHash("sha256").update(q.ask).digest("base64url").slice(0, 8);
+
+// Before seen questions were kept per player, each game kept its own list. Carry those over once.
+if (!data.seen) {
+  data.seen = {};
+  for (const g of Object.values(data.games)) {
+    for (const ask of g.used ?? []) {
+      const key = questionKey({ ask });
+      for (const id of g.members) (data.seen[id] ??= {})[key] = Date.parse(g.created);
+    }
+    delete g.used;
+  }
+}
+
 const profiles = createProfiles({ data, save });
 
 // A fingerprint of the page's files. It goes into index.html and onto every game reply, so a page
@@ -61,7 +76,7 @@ const BUILD = buildHash.digest("hex").slice(0, 12);
 // ---------- game rules ----------
 //
 // A game: { code, hostId, created, phase, members: [profileId], couples: [{ id, a, b }],
-//   count, packs: [packId], showCards, questions: [{ ask, guess, options | who }], round, used: [ask],
+//   count, packs: [packId], showCards, questions: [{ ask, guess, options | who }], round,
 //   answers: [ per round: { profileId: { self, guess } } ] }
 // phase: lobby -> play -> show -> reveal -> play ... -> done -> lobby (play again)
 // show is optional (showCards): each phone fills with that person's guess, to hold up to their partner.
@@ -92,16 +107,24 @@ function shuffle(a) {
   return a;
 }
 
-// Picks n questions from the chosen packs, avoiding ones this group has already seen while it can.
+// What each player has been asked, across all their games: data.seen[profileId][questionKey] = time.
+function markAsked(g) {
+  const key = questionKey(g.questions[g.round]);
+  for (const id of g.members) (data.seen[id] ??= {})[key] = Date.now();
+}
+
+// Picks n questions from the chosen packs: first ones none of these players has been asked (in any
+// game), then, once those run out, the ones they were asked longest ago.
 function draw(g, n) {
-  const pool = PACKS.filter((p) => g.packs.includes(p.id)).flatMap((p) => p.items);
-  const used = new Set(g.used);
-  const fresh = shuffle(pool.filter((q) => !used.has(q.ask)));
-  const current = new Set(g.questions.map((q) => q.ask));
-  const repeats = shuffle(pool.filter((q) => used.has(q.ask) && !current.has(q.ask)));
-  const picked = [...fresh, ...repeats].slice(0, n);
-  g.used = [...new Set([...g.used, ...picked.map((q) => q.ask)])];
-  return picked;
+  const current = new Set(g.questions.map(questionKey));
+  const lastAsked = (key) => Math.max(0, ...players(g).map((id) => data.seen[id]?.[key] ?? 0));
+  return shuffle(PACKS.filter((p) => g.packs.includes(p.id)).flatMap((p) => p.items))
+    .map((q) => ({ q, key: questionKey(q) }))
+    .filter(({ key }) => !current.has(key))
+    .map((x) => ({ ...x, at: lastAsked(x.key) }))
+    .sort((a, b) => a.at - b.at)
+    .slice(0, n)
+    .map((x) => x.q);
 }
 
 // When each member's page last checked in. Kept in memory only; after a restart everyone counts as just seen.
@@ -310,7 +333,7 @@ async function handleApi(req, res, url) {
     if (Object.keys(data.games).length >= MAX_GAMES) throw fail(503, "Too many games right now");
     const g = {
       code: newCode(), hostId: me, created: new Date().toISOString(), phase: "lobby", members: [me], couples: [],
-      count: 10, packs: PACKS.filter((p) => !p.optIn).map((p) => p.id), showCards: true, questions: [], round: 0, used: [], answers: [],
+      count: 10, packs: PACKS.filter((p) => !p.optIn).map((p) => p.id), showCards: true, questions: [], round: 0, answers: [],
     };
     data.games[g.code] = g;
     await save();
@@ -390,6 +413,7 @@ async function handleApi(req, res, url) {
       g.answers = g.questions.map(() => ({}));
       g.round = 0;
       g.phase = "play";
+      markAsked(g);
       break;
 
     case "/answer": {
@@ -426,6 +450,7 @@ async function handleApi(req, res, url) {
       if (!q) throw fail(400, "No questions left to swap in");
       g.questions[g.round] = q;
       g.answers[g.round] = {};
+      markAsked(g);
       break;
     }
 
@@ -438,6 +463,7 @@ async function handleApi(req, res, url) {
       } else {
         g.round++;
         g.phase = "play";
+        markAsked(g);
       }
       break;
 
