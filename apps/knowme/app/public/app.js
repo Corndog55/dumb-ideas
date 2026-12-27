@@ -405,7 +405,7 @@ function setGame(g) {
   if (sheetOpen) return void sheetUpdate?.(); // the page catches up when the sheet closes
   // While someone is picking, only the waiting line changes, so a tap never lands on a redrawn button.
   const waiting = document.getElementById("waiting");
-  if (!moved && choosing(old) && choosing(g) && waiting && old.isHost === g.isHost
+  if (!moved && choosing(old) && choosing(g) && waiting && old.isHost === g.isHost && old.hostAway === g.hostAway
       && JSON.stringify(old.mine) === JSON.stringify(g.mine)) {
     waiting.replaceWith(waitingLine(g));
     return;
@@ -421,9 +421,17 @@ function draw() {
   const setup = g.isHost && g.phase === "lobby";
   document.body.classList.toggle("one-page", setup);
   const scrolled = main.querySelector(".packs")?.scrollTop ?? 0;
-  main.replaceChildren(...[body, setup ? null : drawTools(g)].flat().filter(Boolean)); // setup has its own
+  main.replaceChildren(...[hostAwayNote(g), body, setup ? null : drawTools(g)].flat().filter(Boolean)); // setup has its own
   if (setup) main.querySelector(".packs").scrollTop = scrolled;
   fitCard();
+}
+
+// If the host's page has been closed for a while, anyone in the game can take over.
+function hostAwayNote(g) {
+  if (!g.hostAway) return null;
+  return h("div", { class: "card away" },
+    h("div", { class: "grow" }, `${g.host.name} is hosting but seems to be away.`),
+    h("button", { class: "btn primary small", onclick: act(async () => { await send("host"); toast("You're the host now"); }) }, "Take over"));
 }
 
 function drawJoin(g) {

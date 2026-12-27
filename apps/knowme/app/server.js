@@ -18,6 +18,7 @@ const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ"; // game codes: 4 letters, no I/
 const MAX_GAMES = 5000;
 const MAX_MEMBERS = 40;
 const KEEP_DAYS = 90;
+const HOST_AWAY_MS = Number(process.env.HOST_AWAY_MS) || 45_000; // then someone else may take over
 const COUNTS = [5, 10, 15, 20];
 
 // ---------- storage ----------
@@ -103,6 +104,16 @@ function draw(g, n) {
   return picked;
 }
 
+// When each member's page last checked in. Kept in memory only; after a restart everyone counts as just seen.
+const started = Date.now();
+const seen = new WeakMap(); // game -> Map(profileId -> time)
+function markSeen(g, id) {
+  if (!seen.has(g)) seen.set(g, new Map());
+  seen.get(g).set(id, Date.now());
+}
+const lastSeen = (g, id) => seen.get(g)?.get(id) ?? started;
+const hostAway = (g) => Date.now() - lastSeen(g, g.hostId) > HOST_AWAY_MS;
+
 const coupleOf = (g, id) => g.couples.find((c) => c.a === id || c.b === id);
 const players = (g) => g.couples.flatMap((c) => [c.a, c.b]);
 const partnerOf = (c, id) => (c.a === id ? c.b : c.a);
@@ -146,7 +157,8 @@ function removeMember(g, id) {
   g.members = g.members.filter((m) => m !== id);
   g.couples = g.couples.filter((c) => c.a !== id && c.b !== id);
   if (!g.members.length) return void delete data.games[g.code];
-  if (g.hostId === id) g.hostId = g.members[0];
+  // Hand hosting to whoever is most clearly still here, not to someone who closed the page.
+  if (g.hostId === id) g.hostId = g.members.reduce((a, b) => (lastSeen(g, b) > lastSeen(g, a) ? b : a));
   if (g.phase !== "lobby" && !g.couples.length) backToLobby(g);
   closeIfAllIn(g);
 }
@@ -196,7 +208,8 @@ function screen(g) {
 
 function view(g, me) {
   if (!g.members.includes(me)) return { code: g.code, phase: g.phase, host: person(g.hostId), joined: false, people: g.members.length };
-  const out = { ...screen(g), joined: true, isHost: g.hostId === me };
+  markSeen(g, me);
+  const out = { ...screen(g), joined: true, isHost: g.hostId === me, hostAway: g.hostId !== me && hostAway(g) };
   const c = coupleOf(g, me);
   if (!c) return out;
   const partner = person(partnerOf(c, me));
@@ -324,6 +337,13 @@ async function handleApi(req, res, url) {
         if (g.members.length >= MAX_MEMBERS) throw fail(400, "This game is full");
         g.members.push(me);
       }
+      break;
+
+    case "/host": // take over from a host who has gone quiet
+      needMember();
+      if (g.hostId === me) break;
+      if (!hostAway(g)) throw fail(409, `${profiles.name(g.hostId)} is hosting`);
+      g.hostId = me;
       break;
 
     case "/leave":
