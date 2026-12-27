@@ -230,11 +230,11 @@ function applySettings(g, b) {
     if (!COUNTS.includes(b.count)) throw fail(400, "Pick a number of questions from the list");
     g.count = b.count;
   }
-  if ("packs" in b) {
-    const ids = PACKS.map((p) => p.id).filter((id) => Array.isArray(b.packs) && b.packs.includes(id));
-    if (!ids.length) throw fail(400, "Pick at least one kind of question");
-    g.packs = ids;
-  }
+  // Changes are sent as what to turn on or off, so quick taps in a row can't undo each other.
+  const on = new Set(g.packs);
+  for (const id of Array.isArray(b.off) ? b.off : []) on.delete(id);
+  for (const id of Array.isArray(b.on) ? b.on : []) on.add(id);
+  g.packs = PACKS.map((p) => p.id).filter((id) => on.has(id));
 }
 
 async function handleApi(req, res, url) {
@@ -244,7 +244,7 @@ async function handleApi(req, res, url) {
   if (await profiles.handle(req, res, url)) return;
 
   if (path === "/api/packs" && method === "GET") {
-    return json(res, 200, { packs: PACKS.map(({ id, emoji, name }) => ({ id, emoji, name })), counts: COUNTS });
+    return json(res, 200, { packs: PACKS.map(({ id, emoji, name, optIn }) => ({ id, emoji, name, optIn: Boolean(optIn) })), counts: COUNTS });
   }
 
   // Join link as a QR code. Built from the code only, so it can't be pointed elsewhere.
@@ -278,7 +278,7 @@ async function handleApi(req, res, url) {
     if (Object.keys(data.games).length >= MAX_GAMES) throw fail(503, "Too many games right now");
     const g = {
       code: newCode(), hostId: me, created: new Date().toISOString(), phase: "lobby", members: [me], couples: [],
-      count: 10, packs: PACKS.map((p) => p.id), questions: [], round: 0, used: [], answers: [],
+      count: 10, packs: PACKS.filter((p) => !p.optIn).map((p) => p.id), questions: [], round: 0, used: [], answers: [],
     };
     data.games[g.code] = g;
     await save();
@@ -345,6 +345,7 @@ async function handleApi(req, res, url) {
       needHost();
       needPhase("lobby");
       if (!g.couples.length) throw fail(400, "You need at least one couple");
+      if (!g.packs.length) throw fail(400, "Pick at least one kind of question");
       g.questions = [];
       g.questions = draw(g, g.count);
       g.answers = g.questions.map(() => ({}));
