@@ -7,7 +7,9 @@ How Well Do You Know Me: a party game for couples. Served at `https://knowme.alm
 3. **Hold up your guess** (on by default; the host can turn it off). Each phone shows its guess in big letters to turn around and show your partner.
 4. **Results.** Each right guess is a point, so a couple can win 2 per question. The final screen ranks the couples, shows who knew whom better, and lists what each couple missed.
 
-The host picks 5, 10, 15 or 20 questions and which packs to use. During a game the host can swap a question, stop waiting for someone (missing answers score nothing), or end early. If the host leaves, someone still in the game takes over. If the host just disappears, everyone else gets a "Take over" button after 45 seconds. "Play again" keeps the couples and avoids questions the group has already seen.
+The host picks 5, 10, 15 or 20 questions and which packs to use. During a game the host can swap a question, stop waiting for someone (missing answers score nothing), or end early. If the host leaves, someone still in the game takes over. If the host just disappears, everyone else gets a "Take over" button after 45 seconds. "Play again" keeps the couples.
+
+The server remembers which questions each player has been asked, across games. A game uses questions none of its players has seen. When the chosen packs run out of those, it repeats the ones asked longest ago.
 
 People without a partner can watch.
 
