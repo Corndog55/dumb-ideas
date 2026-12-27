@@ -317,7 +317,7 @@ async function renderHome() {
   try {
     const { games } = await api("/api/games");
     if (id !== routeId || !games.length) return;
-    const label = { lobby: "Waiting", play: "Playing", reveal: "Playing", done: "Finished" };
+    const label = { lobby: "Waiting", play: "Playing", show: "Playing", reveal: "Playing", done: "Finished" };
     list.replaceChildren(
       h("h2", {}, "Your games"),
       h("div", { class: "card" }, games.map((g) =>
@@ -351,6 +351,7 @@ async function openGame(code) {
 let changes = 0; // counts our own actions, so a poll sent before one can't undo it on screen
 
 async function poll() {
+  keepAwake();
   if (document.hidden || !game) return;
   const id = routeId;
   const before = changes;
@@ -413,8 +414,9 @@ function setGame(g) {
 function draw() {
   const g = game;
   if (!g.joined) return drawJoin(g);
-  const body = { lobby: drawLobby, play: drawPlay, reveal: drawReveal, done: drawDone }[g.phase](g);
+  const body = { lobby: drawLobby, play: drawPlay, show: drawShow, reveal: drawReveal, done: drawDone }[g.phase](g);
   main.replaceChildren(...[body, drawTools(g)].flat().filter(Boolean));
+  fitCard();
 }
 
 function drawJoin(g) {
@@ -512,6 +514,9 @@ function drawSettings(g) {
       h("button", { class: "btn small", onclick: act(() => send("settings", { on: packs.filter((p) => !p.optIn).map((p) => p.id) })) }, "Pick all"),
       h("button", { class: "btn small", onclick: act(() => send("settings", { off: packs.map((p) => p.id) })) }, "Clear"),
       h("span", { class: "muted small grow" }, packs.some((p) => p.optIn && !g.packs.includes(p.id)) ? "Spicy stays off until you tap it." : "")),
+    h("label", { class: "switch" },
+      h("input", { type: "checkbox", checked: g.showCards, onchange: act((e) => send("settings", { showCards: e.currentTarget.checked })) }),
+      h("span", {}, h("b", {}, "Hold up your guesses"), h("span", { class: "sub" }, "Before each result, every phone shows its guess in big letters to turn around and show your partner."))),
     h("button", { class: "btn primary wide", disabled: !g.couples.length || !g.packs.length, onclick: act(() => send("start")) }, "Start the game"),
     !g.packs.length ? h("p", { class: "muted small center" }, "Pick at least one kind of question.") : null,
     !g.couples.length
@@ -574,6 +579,33 @@ function drawPlay(g) {
     waitingLine(g),
   ];
 }
+
+// Everyone has locked in. The phone fills with your guess so you can hold it up to your partner.
+function drawShow(g) {
+  const round = g.round;
+  const next = g.isHost
+    ? h("button", { class: "btn primary wide", onclick: act(() => send("results", { round })) }, "Show the results")
+    : h("p", { class: "muted center" }, `${g.host.name} shows the results next.`);
+  if (!g.mine) return [roundHead(g), h("h1", { class: "ask" }, g.question), h("p", { class: "center" }, "Everyone is holding up their guess. Watch their faces."), next];
+  return [
+    h("div", { class: "holdup" },
+      h("div", { class: "holdup-to" }, g.mine.card == null ? `Sorry, ${g.mine.partner.name}` : `${g.mine.partner.name}, I guessed you'd say`),
+      h("div", { class: "holdup-text" }, h("span", {}, g.mine.card ?? "I ran out of time")),
+      h("div", { class: "holdup-q" }, g.question)),
+    h("p", { class: "center" }, `Turn your phone around and show ${g.mine.partner.name}!`),
+    next,
+  ];
+}
+
+// Makes the guess as big as the card allows, without splitting a word.
+function fitCard() {
+  const box = document.querySelector(".holdup-text");
+  if (!box) return;
+  const text = box.firstChild;
+  let size = 160;
+  do text.style.fontSize = `${size}px`; while ((text.offsetHeight > box.clientHeight || text.scrollWidth > box.clientWidth) && (size -= 4) > 24);
+}
+window.addEventListener("resize", fitCard);
 
 const CHEERS = [["😬", "No points. Awkward."], ["🙂", "One of you gets it."], ["🎯", "Both right!"]];
 
@@ -663,7 +695,7 @@ function drawDone(g) {
 }
 
 function drawTools(g) {
-  const live = g.phase === "play" || g.phase === "reveal";
+  const live = ["play", "show", "reveal"].includes(g.phase);
   const round = g.round;
   const leave = sureBtn("Leave game", live && g.mine ? "Tap again: this takes your couple out" : "Tap again to leave", async () => {
     await api(`/api/games/${g.code}/leave`, { method: "POST", body: {} });
@@ -689,7 +721,7 @@ async function keepAwake() {
     if (wakeLock || !navigator.wakeLock || document.hidden) return;
     wakeLock = await navigator.wakeLock.request("screen");
     wakeLock.addEventListener("release", () => (wakeLock = null));
-  } catch { /* not allowed; the TV may dim */ }
+  } catch { /* not allowed; the screen may dim */ }
 }
 
 function openTv(code) {
@@ -731,6 +763,12 @@ function drawTv(s) {
       h("h1", { class: "ask" }, s.question),
       h("div", { class: "tv-opts" }, s.options.map((o) => h("div", {}, o))),
       h("div", { class: "tv-people" }, s.couples.map((c) => h("div", { class: "tv-pair" }, [c.a, c.b].map((p) => h("div", { class: p.done ? "done" : "" }, av(p.avatar, 72), h("span", {}, p.done ? `${p.name} ✓` : p.name)))))),
+    ];
+  } else if (s.phase === "show") {
+    body = [
+      h("h1", { class: "ask" }, s.question),
+      h("div", { class: "tv-hold" }, "Hold up your phones!"),
+      h("div", { class: "tv-people" }, s.couples.map((c) => h("div", { class: "tv-pair" }, [c.a, c.b].map((p) => h("div", { class: "done" }, av(p.avatar, 72), h("span", {}, p.name)))))),
     ];
   } else if (s.phase === "reveal") {
     body = [h("h1", { class: "ask" }, s.question), h("div", { class: `tv-grid${s.couples.length > 2 ? " many" : ""}` }, ranked(s.couples).map((c) => {

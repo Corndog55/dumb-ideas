@@ -60,9 +60,10 @@ const BUILD = buildHash.digest("hex").slice(0, 12);
 // ---------- game rules ----------
 //
 // A game: { code, hostId, created, phase, members: [profileId], couples: [{ id, a, b }],
-//   count, packs: [packId], questions: [{ ask, guess, options | who }], round, used: [ask],
+//   count, packs: [packId], showCards, questions: [{ ask, guess, options | who }], round, used: [ask],
 //   answers: [ per round: { profileId: { self, guess } } ] }
-// phase: lobby -> play <-> reveal -> done -> lobby (play again)
+// phase: lobby -> play -> show -> reveal -> play ... -> done -> lobby (play again)
+// show is optional (showCards): each phone fills with that person's guess, to hold up to their partner.
 // self and guess are option indexes. For "who" questions they mean: 0 partner a, 1 partner b, 2 both, 3 neither.
 
 const fail = (status, msg) => Object.assign(new Error(msg), { status });
@@ -105,10 +106,14 @@ function draw(g, n) {
 const coupleOf = (g, id) => g.couples.find((c) => c.a === id || c.b === id);
 const players = (g) => g.couples.flatMap((c) => [c.a, c.b]);
 const partnerOf = (c, id) => (c.a === id ? c.b : c.a);
-const finishedRounds = (g) => (g.phase === "play" ? g.round : g.phase === "lobby" ? 0 : g.round + 1);
+const finishedRounds = (g) => (g.phase === "play" || g.phase === "show" ? g.round : g.phase === "lobby" ? 0 : g.round + 1);
 
-function maybeReveal(g) {
-  if (g.phase === "play" && players(g).every((id) => g.answers[g.round][id])) g.phase = "reveal";
+function closeRound(g) {
+  g.phase = g.showCards ? "show" : "reveal";
+}
+
+function closeIfAllIn(g) {
+  if (g.phase === "play" && players(g).every((id) => g.answers[g.round][id])) closeRound(g);
 }
 
 // How one couple did in one round. aRight means a guessed b's answer.
@@ -143,7 +148,7 @@ function removeMember(g, id) {
   if (!g.members.length) return void delete data.games[g.code];
   if (g.hostId === id) g.hostId = g.members[0];
   if (g.phase !== "lobby" && !g.couples.length) backToLobby(g);
-  maybeReveal(g);
+  closeIfAllIn(g);
 }
 
 // ---------- views ----------
@@ -168,7 +173,7 @@ function coupleRound(g, c, i) {
 function screen(g) {
   const paired = new Set(players(g));
   const out = {
-    code: g.code, phase: g.phase, host: person(g.hostId), created: g.created, count: g.count, packs: g.packs,
+    code: g.code, phase: g.phase, host: person(g.hostId), created: g.created, count: g.count, packs: g.packs, showCards: Boolean(g.showCards),
     couples: g.couples.map((c) => ({ id: c.id, a: person(c.a), b: person(c.b), ...tally(g, c) })),
     unpaired: g.members.filter((id) => !paired.has(id)).map(person),
   };
@@ -180,6 +185,8 @@ function screen(g) {
     out.options = g.questions[g.round].options ?? []; // "who" questions use each couple's names, so phones only
     out.waiting = players(g).filter((id) => !g.answers[g.round][id]).map(person);
     for (const c of out.couples) for (const p of [c.a, c.b]) p.done = Boolean(g.answers[g.round][p.id]);
+  } else if (g.phase === "show") {
+    out.question = g.questions[g.round].ask; // no answers here: they're on the phones being held up
   } else if (g.phase === "reveal") {
     out.question = g.questions[g.round].ask;
     out.couples.forEach((c, i) => (c.result = coupleRound(g, g.couples[i], g.round)));
@@ -199,6 +206,10 @@ function view(g, me) {
     Object.assign(out.mine, {
       ask: q.ask, guess: q.guess.replaceAll("{n}", partner.name), options: optionsFor(q, c), answered: g.answers[g.round][me] ?? null,
     });
+  }
+  if (g.phase === "show") {
+    const mine = g.answers[g.round][me];
+    out.mine.card = mine ? optionsFor(g.questions[g.round], c)[mine.guess] : null;
   }
   if (g.phase === "done") {
     out.mine.recap = g.questions.map((q, i) => ({ question: q.ask, ...coupleRound(g, c, i) }));
@@ -236,6 +247,7 @@ function applySettings(g, b) {
     if (!COUNTS.includes(b.count)) throw fail(400, "Pick a number of questions from the list");
     g.count = b.count;
   }
+  if ("showCards" in b) g.showCards = b.showCards === true;
   // Changes are sent as what to turn on or off, so quick taps in a row can't undo each other.
   // Pages opened before that change send the whole list as packs instead.
   const on = new Set(Array.isArray(b.packs) ? b.packs : g.packs);
@@ -285,7 +297,7 @@ async function handleApi(req, res, url) {
     if (Object.keys(data.games).length >= MAX_GAMES) throw fail(503, "Too many games right now");
     const g = {
       code: newCode(), hostId: me, created: new Date().toISOString(), phase: "lobby", members: [me], couples: [],
-      count: 10, packs: PACKS.filter((p) => !p.optIn).map((p) => p.id), questions: [], round: 0, used: [], answers: [],
+      count: 10, packs: PACKS.filter((p) => !p.optIn).map((p) => p.id), showCards: true, questions: [], round: 0, used: [], answers: [],
     };
     data.games[g.code] = g;
     await save();
@@ -368,13 +380,20 @@ async function handleApi(req, res, url) {
       const ok = (n) => Number.isInteger(n) && n >= 0 && n < optionsFor(g.questions[g.round], c).length;
       if (!ok(b.self) || !ok(b.guess)) throw fail(400, "Pick an answer for each of you");
       g.answers[g.round][me] = { self: b.self, guess: b.guess };
-      maybeReveal(g);
+      closeIfAllIn(g);
       break;
     }
 
     case "/reveal": // host stops waiting; a missing answer scores nothing
       needHost();
       needPhase("play");
+      needRound();
+      closeRound(g);
+      break;
+
+    case "/results": // everyone has held up their guess
+      needHost();
+      needPhase("show");
       needRound();
       g.phase = "reveal";
       break;
@@ -404,7 +423,7 @@ async function handleApi(req, res, url) {
 
     case "/end": { // host stops early; only revealed rounds count
       needHost();
-      needPhase("play", "reveal");
+      needPhase("play", "show", "reveal");
       const rounds = finishedRounds(g);
       if (!rounds) {
         backToLobby(g);
