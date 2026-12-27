@@ -265,6 +265,31 @@ export const PACKS = [
     ],
   },
   {
+    id: "moral", emoji: "⚖️", name: "Moral quandaries", items: [
+      q("A runaway trolley will hit five people. You can pull a lever so it hits one instead. Do you?", "A runaway trolley will hit five people. {n} can pull a lever so it hits one instead. What happens?", "Pull it", "Don't touch it", "Freeze, then feel awful", "Yell and look for another way"),
+      q("You find a wallet with $500 and an ID. What do you do?", "{n} finds a wallet with $500 and an ID. What happens?", "Return it, cash and all", "Return it, hope for a reward", "Return it, minus a finder's fee", "Hand it to the police"),
+      q("Your best friend's partner is cheating. Do you tell?", "{n}'s best friend's partner is cheating. What does {n} do?", "Tell my friend right away", "Confront the cheater first", "Drop a hint", "Stay out of it"),
+      q("The cashier gives you $20 too much. What do you do?", "The cashier gives {n} $20 too much. What happens?", "Give it back", "Keep it", "Depends on the store", "Notice at home, feel guilty"),
+      q("A friend asks if you like their terrible haircut. What do you say?", "A friend asks {n} about a terrible haircut. What does {n} say?", "The honest truth", "\"I love it!\"", "\"It'll grow on me\"", "\"Do YOU like it?\""),
+      q("You dent a parked car and nobody saw. What do you do?", "{n} dents a parked car and nobody saw. What happens?", "Leave a note with my number", "Wait for the owner", "Drive off, feel awful", "Decide it was already there"),
+      q("A coworker takes credit for your idea. What do you do?", "A coworker takes credit for {n}'s idea. What does {n} do?", "Call it out in the meeting", "Talk to them privately", "Tell the boss", "Let it go, remember forever"),
+      q("Someone is stealing diapers at the store. What do you do?", "{n} sees someone stealing diapers at the store. What does {n} do?", "Tell the staff", "I saw nothing", "Offer to pay", "Ask if they're okay"),
+      q("You can read your partner's diary and never be caught. Do you?", "{n} can read your diary and never be caught. What happens?", "Never", "One page", "Cover to cover", "Only if I'm worried"),
+      q("A pill makes you happy forever, but it isn't real. Do you take it?", "A pill makes {n} happy forever, but it isn't real. What does {n} do?", "Take it", "No, I want real life", "Only on bad days", "Only if you take one too"),
+      q("You can save your pet or a stranger. Which one?", "{n} can save their pet or a stranger. Who gets saved?", "The stranger", "The pet, no question", "The pet, then I'd lie about it", "I'd risk it all for both"),
+      q("You can know the date you'll die. Do you want to?", "{n} can know the date they'll die. Do they want to?", "Yes, I'd plan around it", "No way", "Only if it's far off", "Tell you, not me"),
+      q("You get $1 million, but a stranger loses everything. Do you take it?", "{n} gets $1 million, but a stranger loses everything. What does {n} do?", "No, never", "Take it", "Take it, then find and repay them", "Ask which stranger"),
+      q("Your friend asks you to lie to the police for them. Do you?", "A friend asks {n} to lie to the police for them. What happens?", "No, not even for a friend", "Yes, no questions asked", "Depends what they did", "I'd say I remember nothing"),
+      q("You get a job over someone who needed it more. What do you do?", "{n} gets a job over someone who needed it more. What does {n} do?", "Take it, I earned it", "Take it, feel guilty", "Turn it down", "Take it and help them find one"),
+      q("Is it okay to lie to spare someone's feelings?", "Does {n} think it's okay to lie to spare someone's feelings?", "Yes, it's kind", "Only about small things", "No, honesty always", "I do it hourly"),
+      q("Your kid breaks a neighbor's window and nobody knows. What now?", "{n}'s kid breaks a neighbor's window and nobody knows. What now?", "March the kid over to confess", "Pay for it myself", "Leave cash and a mystery note", "Wait to see if they ask"),
+      q("You see a much better seat open at a show. Do you take it?", "{n} sees a much better seat open at a show. What happens?", "Move right away", "Move at intermission", "Ask an usher first", "Stay in my own seat"),
+      q("You can go back and undo one mistake, but lose what it taught you. Do you?", "{n} can undo one mistake, but lose what it taught them. What does {n} do?", "Undo it", "Keep the lesson", "Too scared to touch the past", "Can I undo several?"),
+      q("The last slice is left and nobody claimed it. What do you do?", "The last slice is left and nobody claimed it. What does {n} do?", "Eat it", "Ask everyone first", "Cut it into sad tiny pieces", "Eat it, then ask"),
+      who("return a shopping cart in the rain"), who("tell a lie to get out of plans"), who("break a rule for a good reason"), who("confess to something nobody noticed"),
+    ],
+  },
+  {
     // Flirty, not explicit. optIn: new games start without it; the host has to turn it on.
     id: "spicy", emoji: "🌶️", name: "Spicy", optIn: true, items: [
       q("What gets you in the mood fastest?", "What gets {n} in the mood fastest?", "A slow kiss", "A good massage", "A flirty text", "A clean kitchen"),
