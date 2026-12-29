@@ -680,6 +680,9 @@ const server = createServer(async (req, res) => {
     const rel = normalizePath(url.pathname === "/" ? "/index.html" : url.pathname).replace(/^(\.\.[/\\])+/, "");
     let body = await readFile(join(PUBLIC, rel));
     if (rel === "/index.html") body = body.toString("utf8").replaceAll("__BUILD__", BUILD);
+    // Cloudflare tells browsers to keep scripts for 4 hours, whatever we send. Imports carry the build too,
+    // so a page never mixes a new script with an old copy of one it imports.
+    if (extname(rel) === ".js") body = body.toString("utf8").replace(/(\bfrom "\.\/[\w-]+\.js)"/g, `$1?v=${BUILD}"`);
     res.writeHead(200, { "content-type": TYPES[extname(rel)] || "application/octet-stream", "cache-control": "no-cache" });
     res.end(body);
   } catch (e) {
