@@ -214,7 +214,7 @@ function mixTab() {
     next = random(cur, fields);
     // The point of shuffling a tab is to get one of its parts, so don't land on "None".
     for (const f of ["hat", "glasses", "extra"]) if (fields.includes(f) && !next[f]) next[f] = 1 + Math.floor(Math.random() * (FIELDS[f].length - 1));
-    if (!optionAllowed(next, "beard", next.beard)) next.beard = 0;
+    for (const f of ["beard", "mark"]) if (!optionAllowed(next, f, next[f])) next[f] = 0;
   }
   change(next);
 }

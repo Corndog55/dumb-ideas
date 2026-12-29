@@ -46,7 +46,8 @@ export function allowed(a, field) {
     default: return true;
   }
 }
-export const optionAllowed = (a, field, i) => !(field === "beard" && typeOf(a) === "food" && i > 0 && !P.BEARDS[i].over);
+// Foods have no head outline, so beards and face paint that need one are skipped.
+export const optionAllowed = (a, field, i) => typeOf(a) !== "food" || !((field === "beard" && i > 0 && !P.BEARDS[i].over) || (field === "mark" && P.MARKS[i].clip));
 
 let count = 0;
 // size adds width and height (needed to turn it into a picture). view crops, for the thumbnails.
@@ -91,17 +92,19 @@ export function render(a, { size, view = "0 0 400 400", bare = false } = {}) {
   }
 
   const shift = (m, x, y, body) => (m ? g(`translate(${m[0]} ${m[1]}) translate(${x} ${y}) scale(${m[2]}) translate(${-x} ${-y})`, body) : body);
-  const mark = o("mark");
+  const mark = optionAllowed(a, "mark", a.mark) ? o("mark") : P.MARKS[0];
   let f = "";
-  if (mark.clip && headD) s += clip("h", mark.d(c));
+  if (mark.clip) s += clip("h", mark.d(c));
   if (beard.under && beard.clip) s += clip("h", beard.under(c));
   if (headD) s += p(headD, "none");
   if (beard.under && !beard.clip) s += beard.under(c);
   s += o("cheeks").d(c);
-  if (!mark.clip || !headD) f += mark.d(c);
+  if (mark.low) s += mark.d(c);
+  if (mark.eye) f += mark.d(c);
   if (has("mouth")) s += shift(kind.mouth, 200, 270, o("mouth").d(c));
   if (has("nose")) s += o("nose").d(c);
   if (beard.over) s += shift(kind.mouth, 200, 270, beard.over(c));
+  if (!mark.clip && !mark.low && !mark.eye) s += mark.d(c);
   f += o("eyes").d(c) + g("translate(0 -5)", o("brow").d(c));
   s += shift(kind.eyes, 200, 208, f);
 
@@ -145,7 +148,7 @@ export function random(from = null, only = null, type = null) {
     r.nose = Math.random() < 0.5 ? n("nose") - 1 : r.nose; // most foods look best with no nose
     r.brow = Math.random() < 0.5 ? n("brow") - 1 : r.brow;
   }
-  if (!optionAllowed(r, "beard", r.beard)) r.beard = 0;
+  for (const k of ["beard", "mark"]) if (!optionAllowed(r, k, r[k])) r[k] = 0;
   if (!only || !from) return r;
   const out = { ...from };
   for (const k of only) out[k] = r[k];

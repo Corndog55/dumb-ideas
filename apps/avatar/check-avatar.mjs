@@ -24,6 +24,11 @@ for (const [f, list] of Object.entries(FIELDS)) {
   if (list.length > 64) errors.add(`${f}: at most 64 choices fit in one code character`);
   list.forEach((_, i) => { for (const kind of [0, 1, 7, 24]) check({ ...base, kind, [f]: i }, `${f} ${i}`); });
 }
+// Foods have no head outline to cut paint and beards to, so those must not be drawn on them.
+FIELDS.kind.forEach((k, kind) => {
+  if (k.type !== "food") return;
+  FIELDS.mark.forEach((m, mark) => { if (m.clip && /url\(#v\d+h\)/.test(render({ ...base, kind, mark }))) errors.add(`${m.n} is drawn on ${k.n}, which has no head outline`); });
+});
 for (let i = 0; i < 3000; i++) check(random(), "random avatar");
 for (const junk of ["", "b00", "a", "a!", "<svg>", null, 5, "a" + "0".repeat(99)]) if (decode(junk)) errors.add(`accepted a bad code: ${junk}`);
 if (!decode("a__________________________________") || !allowed(base, "skin")) errors.add("unknown choices should fall back");

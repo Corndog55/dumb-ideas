@@ -205,6 +205,7 @@ export const CHEEKS = [
   { n: "Hearts", d: () => both(heart(140, 246, 11, "#ff4d6d", 'stroke-width="3"')) },
   { n: "Glitter", d: () => both(star(134, 240, 8, "#fff", NS, 0.3, 4) + star(150, 250, 10, "#ffd84d", NS, 0.3, 4) + star(138, 256, 6, "#8fe3ff", NS, 0.3, 4)) },
 ];
+// clip: cut to the head shape, so foods skip it. low: under the mouth. eye: moves with the eyes.
 export const MARKS = [
   { n: "None", d: () => "" },
   { n: "Beauty mark", d: () => ci(238, 256, 4.5, INK, NS) },
@@ -214,9 +215,9 @@ export const MARKS = [
   { n: "Eye black", d: () => both(rc(144, 238, 38, 11, 4, INK, NS)) },
   { n: "War paint", d: (c) => both(ln("M122 240 L170 248 M126 256 L168 260", c.trim, 8)) },
   { n: "Tiger stripes", clip: true, d: () => both(p("M100 190 L136 200 L104 210Z M104 226 L144 232 L112 246Z M118 262 L150 258 L132 278Z M178 96 L186 140 L194 96Z M150 100 L166 130 L170 98Z", INK, NS)) },
-  { n: "Star eye", d: (c) => star(237, 206, 50, c.trim, 'stroke-width="5"', 0.48) },
-  { n: "Bolt", d: (c) => p("M250 118 L212 200 L236 200 L214 268 L270 184 L244 184 L274 118Z", c.trim, 'stroke-width="5"') },
-  { n: "Clown paint", d: () => both(p("M163 156 C150 176 150 236 163 256 C176 236 176 176 163 156Z", "#4aa3ff", 'stroke-width="4"')) + el(200, 278, 50, 28, "#fff", 'stroke-width="4"') },
+  { n: "Star eye", eye: true, d: (c) => star(237, 206, 50, c.trim, 'stroke-width="5"', 0.48) },
+  { n: "Bolt", eye: true, d: (c) => p("M250 118 L212 200 L236 200 L214 268 L270 184 L244 184 L274 118Z", c.trim, 'stroke-width="5"') },
+  { n: "Clown paint", low: true, d: () => both(p("M163 156 C150 176 150 236 163 256 C176 236 176 176 163 156Z", "#4aa3ff", 'stroke-width="4"')) + el(200, 278, 50, 28, "#fff", 'stroke-width="4"') },
   { n: "Skull", clip: true, d: () => p("M100 90 H300 V330 H100Z", "#fbf7ef", NS) + both(el(163, 208, 33, 36, INK, NS) + p("M118 250 C130 262 146 262 152 256 L146 292 L116 280Z", INK, NS)) + p("M200 226 L188 250 H212Z", INK, NS) + ln("M160 270 V286 M180 270 V290 M220 270 V290 M240 270 V286", INK, 4) },
   { n: "Third eye", d: (c) => p("M176 152 C188 132 212 132 224 152 C212 168 188 168 176 152Z", "#fff", 'stroke-width="5"') + ci(200, 151, 8, c.eye, NS) + ci(200, 151, 4, INK, NS) },
 ];
