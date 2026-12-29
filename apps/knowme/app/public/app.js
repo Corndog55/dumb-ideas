@@ -1,5 +1,6 @@
 import { resultsPicture, shareImage, saveImage } from "./share.js";
 // How Well Do You Know Me front end. Hash routes: #/ (home), #/g/CODE (a game), #/tv/CODE (TV screen).
+import { makeAvatar, takeAvatar } from "./avatar-link.js";
 const main = document.getElementById("main");
 const meBtn = document.getElementById("me");
 const toastEl = document.getElementById("toast");
@@ -194,6 +195,19 @@ async function photoToJpeg(file) {
   throw new Error("That picture is too detailed. Try another.");
 }
 
+// Back from the avatar maker? Save the picture they made. The page still opens if that fails.
+async function bringAvatar() {
+  const id = me?.id;
+  try {
+    const photo = await takeAvatar(id);
+    if (!photo) return;
+    me = (await api("/api/profile/avatar", { method: "PUT", body: { photo } })).profile;
+    toast("New avatar saved");
+  } catch {
+    toast("Couldn't bring your new avatar over. It's saved in the avatar maker, so try again.");
+  }
+}
+
 function avatarEditor() {
   const preview = h("div", { class: "av-preview" }, av(me.avatar, 88));
   const show = () => preview.replaceChildren(av(me.avatar, 88));
@@ -220,8 +234,9 @@ function avatarEditor() {
   }));
   return h("div", {},
     h("div", { class: "row" }, preview, h("div", { class: "grow stack" },
+      h("button", { class: "btn primary wide", onclick: () => makeAvatar(me.id) }, "🎨 Make a cartoon"),
       h("button", { class: "btn wide", onclick: () => file.click() }, "📷 Use a photo"),
-      h("div", { class: "muted small" }, "Or make one: pick a color, then tap an emoji."),
+      h("div", { class: "muted small" }, "Or pick a color, then tap an emoji."),
     ), file),
     colorRow,
     emojiGrid,
@@ -890,6 +905,7 @@ try {
   me = r.profile;
   avatarChoices = { emojis: r.emojis, colors: r.colors };
   ({ packs, counts } = p);
+  await bringAvatar();
   route();
 } catch {
   main.replaceChildren(h("div", { class: "card center stack" }, h("p", {}, "Couldn't reach the game."), h("button", { class: "btn", onclick: () => location.reload() }, "Try again")));

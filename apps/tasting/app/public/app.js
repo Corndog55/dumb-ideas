@@ -1,4 +1,5 @@
 import { resultsCard, myScoresCard, shareImage, saveImage } from "./share.js";
+import { makeAvatar, takeAvatar } from "./avatar-link.js";
 // Blind Tasting front end. Hash routes: #/ (home) and #/p/CODE (a party).
 const main = document.getElementById("main");
 const meBtn = document.getElementById("me");
@@ -178,6 +179,19 @@ async function photoToJpeg(file) {
   throw new Error("That picture is too detailed. Try another.");
 }
 
+// Back from the avatar maker? Save the picture they made. The page still opens if that fails.
+async function bringAvatar() {
+  const id = me?.id;
+  try {
+    const photo = await takeAvatar(id);
+    if (!photo) return;
+    me = (await api("/api/profile/avatar", { method: "PUT", body: { photo } })).profile;
+    toast("New avatar saved");
+  } catch {
+    toast("Couldn't bring your new avatar over. It's saved in the avatar maker, so try again.");
+  }
+}
+
 function avatarEditor() {
   const preview = h("div", { class: "av-preview" }, av(me.avatar, 88));
   const show = () => preview.replaceChildren(av(me.avatar, 88));
@@ -204,8 +218,9 @@ function avatarEditor() {
   }));
   return h("div", {},
     h("div", { class: "row" }, preview, h("div", { class: "grow stack" },
+      h("button", { class: "btn primary wide", onclick: () => makeAvatar(me.id) }, "🎨 Make a cartoon"),
       h("button", { class: "btn wide", onclick: () => file.click() }, "📷 Use a photo"),
-      h("div", { class: "muted small" }, "Or make one: pick a color, then tap an emoji."),
+      h("div", { class: "muted small" }, "Or pick a color, then tap an emoji."),
     ), file),
     colorRow,
     emojiGrid,
@@ -827,4 +842,5 @@ try {
 } catch {
   me = null;
 }
+await bringAvatar();
 route();

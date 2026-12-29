@@ -54,17 +54,17 @@ if (!block) {
   }
 }
 
-// Shared profiles (opt-in): an app's app/profiles.js must be an unchanged copy of one version
-// in shared/profiles/, so each app stays pinned to the version it copied.
-const profileVersions = readdirSync(join(root, "shared/profiles"), { withFileTypes: true })
-  .filter((d) => d.isDirectory())
-  .map((d) => ({ v: d.name, text: read(`shared/profiles/${d.name}/profiles.js`) }));
-for (const name of apps) {
-  const f = `apps/${name}/app/profiles.js`;
-  if (!existsSync(join(root, f))) continue;
-  const text = read(f);
-  if (!profileVersions.some((x) => x.text === text)) {
-    errors.push(`${f}: must be an unchanged copy of shared/profiles/<version>/profiles.js (add a new version instead of editing a copy)`);
+// Shared code (opt-in): an app's copy must be an unchanged copy of one version in shared/<name>/,
+// so each app stays pinned to the version it copied.
+for (const [name, file, dest] of [["profiles", "profiles.js", "app"], ["avatar-link", "avatar-link.js", "app/public"]]) {
+  const versions = readdirSync(join(root, "shared", name), { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => read(`shared/${name}/${d.name}/${file}`));
+  for (const app of apps) {
+    const f = `apps/${app}/${dest}/${file}`;
+    if (existsSync(join(root, f)) && !versions.includes(read(f))) {
+      errors.push(`${f}: must be an unchanged copy of shared/${name}/<version>/${file} (add a new version instead of editing a copy)`);
+    }
   }
 }
 
