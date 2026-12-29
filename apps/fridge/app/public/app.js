@@ -221,7 +221,7 @@ function menu() {
       mid && (g.drawing || g.isHost) ? sureBtn(g.drawing ? "Give up on this one" : `Skip ${g.drawer.name}'s turn`, "Tap again to skip it", go("skip")) : null,
       g.isHost && (mid || g.phase === "reveal") ? sureBtn("End the game now", "Tap again to go to the final scores", go("end")) : null,
       sureBtn("Leave the game", "Tap again to leave", async () => { await send("leave"); location.hash = "#/"; })),
-    g.isHost && g.people.length > 1 ? [h("h2", {}, "Remove someone"), g.people.filter((p) => p.id !== profile.me.id).map((p) =>
+    g.isHost && g.phase !== "done" && g.people.length > 1 ? [h("h2", {}, "Remove someone"), g.people.filter((p) => p.id !== profile.me.id).map((p) =>
       h("div", { class: "row pad" }, av(p, 36), h("div", { class: "grow" }, p.name, p.here ? null : h("span", { class: "muted" }, " (away)")),
         h("button", { class: "btn danger", "aria-label": `Remove ${p.name}`, onclick: act(async () => { await send("remove", { id: p.id }); closeSheet(); }) }, "Remove")))] : null,
     h("button", { class: "btn wide pad", onclick: closeSheet }, "Close"));

@@ -75,6 +75,7 @@ const profiles = createProfiles({ data, save });
 // connection, so a page left open across a deploy can tell it is out of date and reload.
 const buildHash = createHash("sha256");
 for (const f of (await readdir(PUBLIC)).sort()) buildHash.update(await readFile(join(PUBLIC, f)));
+buildHash.update(await readFile(import.meta.filename)); // it changes how scripts are served, below
 const BUILD = buildHash.digest("hex").slice(0, 12);
 
 // ---------- game rules ----------
@@ -131,15 +132,19 @@ function clearTurn(g) {
   Object.assign(g, { choices: [], word: null, startedAt: 0, endsAt: 0, queue: [], frontEndsAt: 0, log: [], lockout: {} });
 }
 
+// Final scores are kept apart from the members, so they still show everyone after people leave.
+function finish(g) {
+  clearTurn(g);
+  g.phase = "done";
+  g.drawerId = null;
+  g.final = g.members.map((id) => ({ id, score: g.scores[id] }));
+}
+
 // Moves on to whoever has drawn the least and is still here.
 function nextTurn(g) {
   const left = g.members.filter((id) => g.drawn[id] < g.turnsEach && !away(g, id));
+  if (!left.length || g.members.length < 2) return finish(g);
   clearTurn(g);
-  if (!left.length || g.members.length < 2) {
-    g.phase = "done";
-    g.drawerId = null;
-    return;
-  }
   g.drawerId = left.reduce((a, b) => (g.drawn[b] < g.drawn[a] ? b : a));
   g.drawn[g.drawerId]++;
   g.turn++;
@@ -331,6 +336,7 @@ function screen(g) {
     people: g.members.map((id) => ({ ...person(id), score: g.scores[id], here: here(g, id) })),
     turnsEach: g.turnsEach, seconds: g.seconds, answerBy: g.answerBy, packs: g.packs,
   };
+  if (g.phase === "done" && g.final) out.people = g.final.map((f) => ({ ...person(f.id), score: f.score, here: here(g, f.id) }));
   if (g.phase === "lobby" || g.phase === "done") return out;
   out.turn = g.turn;
   out.turns = g.turn + g.members.reduce((n, id) => n + Math.max(0, g.turnsEach - g.drawn[id]), 0);
@@ -647,11 +653,8 @@ async function handleApi(req, res, url) {
       needHost();
       needPhase("pick", "draw", "reveal");
       if (g.phase === "draw") g.turns.pop();
-      if (g.turns.length) {
-        clearTurn(g);
-        g.phase = "done";
-        g.drawerId = null;
-      } else backToLobby(g);
+      if (g.turns.length) finish(g);
+      else backToLobby(g);
       break;
 
     case "again":
