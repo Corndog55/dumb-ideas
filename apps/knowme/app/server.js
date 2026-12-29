@@ -71,6 +71,7 @@ const profiles = createProfiles({ data, save });
 // left open (or restored by the browser) across a deploy can tell it is out of date and reload.
 const buildHash = createHash("sha256");
 for (const f of (await readdir(PUBLIC)).sort()) buildHash.update(await readFile(join(PUBLIC, f)));
+buildHash.update(await readFile(import.meta.filename)); // it changes how scripts are served, below
 const BUILD = buildHash.digest("hex").slice(0, 12);
 
 // ---------- game rules ----------
@@ -501,6 +502,9 @@ createServer(async (req, res) => {
     const rel = normalize(url.pathname === "/" ? "/index.html" : url.pathname).replace(/^(\.\.[/\\])+/, "");
     let body = await readFile(join(PUBLIC, rel));
     if (rel === "/index.html") body = body.toString("utf8").replaceAll("__BUILD__", BUILD);
+    // Cloudflare tells browsers to keep scripts for 4 hours, whatever we send. Imports carry the build too,
+    // so a page never mixes a new script with an old copy of one it imports.
+    if (extname(rel) === ".js") body = body.toString("utf8").replace(/(\bfrom "\.\/[\w-]+\.js)"/g, `$1?v=${BUILD}"`);
     res.writeHead(200, { "content-type": TYPES[extname(rel)] || "application/octet-stream", "cache-control": "no-cache" });
     res.end(body);
   } catch (e) {
