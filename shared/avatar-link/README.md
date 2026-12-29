@@ -1,6 +1,6 @@
 # Avatar link (opt-in)
 
-Lets an app send someone to the avatar maker (`apps/avatar`, https://avatar.almostcertian.com) and get a picture back. `apps/tasting` and `apps/knowme` use it.
+Lets an app send someone to the avatar maker (`apps/avatar`, https://avatar.almostcertian.com) and get a picture back. `apps/tasting`, `apps/knowme` and `apps/fridge` use it.
 
 ## How it works
 
