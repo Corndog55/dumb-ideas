@@ -1,8 +1,8 @@
 // Blind tasting parties: static site plus a small JSON API. Data is one JSON file in DATA_DIR.
 // Profiles come from profiles.js (a pinned copy of shared/profiles/v2; don't edit it here).
 import { createServer } from "node:http";
-import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
-import { randomInt, randomUUID } from "node:crypto";
+import { readFile, readdir, writeFile, rename, mkdir } from "node:fs/promises";
+import { createHash, randomInt, randomUUID } from "node:crypto";
 import { extname, join, normalize } from "node:path";
 import QRCode from "qrcode";
 import { createProfiles } from "./profiles.js";
@@ -18,6 +18,12 @@ const MAX_ITEMS = 60;
 const MAX_MEMBERS = 60;
 const KEEP_DAYS = 90;
 const MAX_PER_PERSON = 10; // the highest limit a host can pick; null means no limit
+
+// A fingerprint of the page's files and this one. It goes into every script and style address, so a
+// deploy always loads as a matching set.
+const buildHash = createHash("sha256").update(await readFile(import.meta.filename));
+for (const f of (await readdir(PUBLIC)).sort()) buildHash.update(await readFile(join(PUBLIC, f)));
+const BUILD = buildHash.digest("hex").slice(0, 12);
 
 // ---------- storage ----------
 
@@ -362,7 +368,11 @@ createServer(async (req, res) => {
   try {
     if (url.pathname.startsWith("/api/")) return await handleApi(req, res, url);
     const rel = normalize(url.pathname === "/" ? "/index.html" : url.pathname).replace(/^(\.\.[/\\])+/, "");
-    const body = await readFile(join(PUBLIC, rel));
+    let body = await readFile(join(PUBLIC, rel));
+    if (rel === "/index.html") body = body.toString("utf8").replaceAll("__BUILD__", BUILD);
+    // Cloudflare tells browsers to keep scripts for 4 hours, whatever we send. Imports carry the build too,
+    // so a page never mixes a new script with an old copy of one it imports.
+    if (extname(rel) === ".js") body = body.toString("utf8").replace(/(\bfrom "\.\/[\w-]+\.js)"/g, `$1?v=${BUILD}"`);
     res.writeHead(200, { "content-type": TYPES[extname(rel)] || "application/octet-stream", "cache-control": "no-cache" });
     res.end(body);
   } catch (e) {
