@@ -1,0 +1,18 @@
+services:
+  app:
+    extends:
+      file: ../_common.yml
+      service: app
+    build: ./app
+    container_name: fridge-app
+    volumes:
+      - fridge_data:/data
+    networks:
+      - web
+
+volumes:
+  fridge_data:
+
+networks:
+  web:
+    external: true

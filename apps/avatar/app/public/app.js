@@ -8,7 +8,7 @@ import { KINDS } from "./parts-kinds.js";
 
 const $ = (id) => document.getElementById(id);
 const face = $("face"), panel = $("panel"), tabsEl = $("tabs"), sheet = $("sheet"), toastEl = $("toast");
-const SITES = { tasting: "Blind Tasting", knowme: "How Well Do You Know Me?" };
+const SITES = { tasting: "Blind Tasting", knowme: "How Well Do You Know Me?", fridge: "Fridge Worthy" };
 
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);

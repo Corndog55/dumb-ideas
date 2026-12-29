@@ -1,0 +1,44 @@
+# fridge
+
+Fridge Worthy: a party drawing and guessing game. Served at `https://fridge.almostcertian.com`.
+
+1. **Join.** One person starts a game and shares the 4-letter code, link, or QR code. Everyone joins on their own phone. People can join late.
+2. **Put it on the TV.** Open `#/tv/<CODE>` on anything that casts, or open `#/tv` on the TV itself and type the code.
+3. **Draw.** The artist picks one of three words and draws on their phone. The TV and the other phones show each line as it's drawn.
+4. **Buzz in.** Anyone who knows it hits the button. The TV lists everyone in the order they buzzed, beside the drawing, which stays up the whole time. The first in line has 12 seconds to answer, then the next person is up.
+5. **Score.** A right answer ends the turn: 50 to 100 points for the guesser (faster is better) and 50 for the artist. The final screen hangs every drawing on the fridge.
+
+## Host settings
+
+- **Answers.** "Out loud": the person says it and the artist taps Yes or Nope. "Typed": the person types it (they can start while in line) and the server checks it. `app/guess.js` allows for small typos.
+- **Drawings each** (1 to 3), **seconds to draw** (60, 90, 120), and which packs of words to use.
+
+The blanks on the TV open one letter at half time, and a second one later for longer words. When time runs out, up to 3 people already in line still get to answer. After a miss, a player waits 3 seconds before buzzing again.
+
+The host can skip a turn, end early, or remove someone. If the host is gone for 20 seconds, anyone can take over. An artist who is gone that long loses the turn.
+
+## Words
+
+All in `app/words.js`, grouped in packs. Run `node apps/fridge/check-words.mjs` after an edit (CI does too). The server remembers which words each player has seen and picks new ones first.
+
+## How it stays live
+
+Each open screen holds one WebSocket (`/ws`). The server pushes the game over it, and passes the artist's strokes straight to the other screens. Buttons use the JSON API. Neither the TV nor a guesser's phone is ever sent the word during a turn. Phones reconnect on their own after sleeping.
+
+## Profiles
+
+Uses the shared opt-in profiles in `shared/profiles/v2` (copied to `app/profiles.js`; don't edit the copy) and the avatar maker (`shared/avatar-link`). Profiles here apply only to this app.
+
+## Data
+
+Everything is in one JSON file, `/data/fridge.json`, in the `fridge_data` Docker volume. Games and their drawings are removed when the app starts, once they are 14 days old.
+
+## Run it alone
+
+```
+cd apps/fridge/app
+npm install
+node server.js   # http://localhost:3000, data in app/data/
+```
+
+`SPEED=10 node server.js` runs every clock ten times faster, for testing.
