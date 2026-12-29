@@ -1,3 +1,4 @@
+import { resultsPicture, shareImage, saveImage } from "./share.js";
 // How Well Do You Know Me front end. Hash routes: #/ (home), #/g/CODE (a game), #/tv/CODE (TV screen).
 const main = document.getElementById("main");
 const meBtn = document.getElementById("me");
@@ -401,7 +402,9 @@ function setGame(g) {
   gameJson = j;
   if (picks.key !== roundKey(g)) picks = { key: roundKey(g), self: null, guess: null };
   const moved = !old || roundKey(old) !== roundKey(g);
-  if (moved && old && sheetOpen) closeSheet(); // draws the new round too
+  // A new round closes any open sheet. "Play again" doesn't, so nobody loses the picture they're sharing.
+  const again = old?.phase === "done" && g.phase === "lobby";
+  if (moved && old && sheetOpen && !again) closeSheet(); // draws the new round too
   if (sheetOpen) return void sheetUpdate?.(); // the page catches up when the sheet closes
   // While someone is picking, only the waiting line changes, so a tap never lands on a redrawn button.
   const waiting = document.getElementById("waiting");
@@ -748,6 +751,7 @@ function drawDone(g) {
   return [
     h("h1", { class: "ask" }, winnerText(g.couples)),
     ranked(g.couples).map((c) => finalCard(c, g.couples.length === 1)),
+    h("button", { class: `btn wide share${g.isHost ? "" : " primary"}`, onclick: act(() => shareSheet(g)) }, "Share the results"),
     g.isHost
       ? h("button", { class: "btn primary wide", onclick: act(() => send("again")) }, "Play again with new questions")
       : h("p", { class: "muted center" }, `${g.host.name} can start another game with new questions.`),
@@ -756,6 +760,34 @@ function drawDone(g) {
          misses.map((r) => h("div", { class: "card miss" }, h("div", { class: "miss-q" }, r.question), r.sides.filter((s) => !s.right).map(sideLine)))]
       : null,
   ].flat(3);
+}
+
+// Makes the picture first, then shows it with Share and Save buttons. The phone's share sheet has
+// to open straight from a tap, so the picture must already exist when Share is pressed.
+async function shareSheet(g) {
+  const id = routeId;
+  const couples = ranked(g.couples);
+  const title = winnerText(g.couples);
+  const blob = await resultsPicture(couples, title, verdict(couples[0]));
+  if (id !== routeId || (game?.phase !== "done" && game?.phase !== "lobby")) return; // moved on meanwhile
+  const top = couples[0];
+  const words = couples.length === 1
+    ? `${coupleName(top)} scored ${top.score} out of ${top.outOf} on How Well Do You Know Me. ${location.origin}`
+    : `${title} How Well Do You Know Me: ${location.origin}`;
+  const filename = "know-me-results.png";
+  showSheet(
+    h("h2", {}, "Share the results"),
+    h("img", { class: "share-preview", src: URL.createObjectURL(blob), alt: "Preview of the results picture", onload: (e) => URL.revokeObjectURL(e.currentTarget.src) }),
+    h("p", { class: "muted small center" }, "Scores only. Nobody's answers are in the picture."),
+    h("div", { class: "row" },
+      h("button", { class: "btn grow", onclick: () => { saveImage(blob, filename); toast("Picture saved"); } }, "Save picture"),
+      h("button", { class: "btn primary grow", onclick: act(async () => {
+        const r = await shareImage(blob, filename, words);
+        if (r === "saved") toast("Picture saved. Post it from your photos.");
+        if (r === "shared") closeSheet();
+      }) }, "Share")),
+    h("button", { class: "btn ghost wide", onclick: closeSheet }, "Close"),
+  );
 }
 
 const isLive = (g) => ["play", "show", "reveal"].includes(g.phase);
