@@ -13,6 +13,10 @@ The server remembers which questions each player has been asked, across games. A
 
 People without a partner can watch.
 
+## Sharing
+
+"Share the results" on the final screen makes a 1080x1350 picture in the browser (`app/public/share.js`) and opens the phone's share sheet. Where a browser can't share files, the picture downloads instead. It shows names, avatars and scores, never anyone's answers.
+
 ## TV screen
 
 `#/tv/<CODE>` is a public, read-only screen for casting to a TV. It shows the join code, then each question with who has answered, then the reveal and scores. It never sends an answer before the reveal.
