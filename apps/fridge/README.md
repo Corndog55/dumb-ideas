@@ -6,7 +6,7 @@ Fridge Worthy: a party drawing and guessing game. Served at `https://fridge.almo
 2. **Put it on the TV.** Open `#/tv/<CODE>` on anything that casts, or open `#/tv` on the TV itself and type the code.
 3. **Draw.** The artist picks one of three words and draws on their phone. The TV and the other phones show each line as it's drawn.
 4. **Buzz in.** Anyone who knows it hits the button. The TV lists everyone in the order they buzzed, beside the drawing, which stays up the whole time. The first in line has 12 seconds to answer, then the next person is up.
-5. **Score.** A right answer ends the turn: 50 to 100 points for the guesser (faster is better) and 50 for the artist. The final screen hangs every drawing on the fridge.
+5. **Score.** A right answer ends the turn: 50 to 100 points for the guesser (faster is better) and 50 for the artist. The final screen hangs every drawing on the fridge. "Share the results" makes a picture of the scores and up to 6 drawings (`app/public/share.js`) and opens the phone's share menu; tapping a drawing shares just that one.
 
 ## Host settings
 
