@@ -4,7 +4,7 @@ import { profile, loadProfile, nameCards } from "./profile.js";
 import { Board, COLORS, picture } from "./board.js";
 import { Live } from "./live.js";
 import { openTv, logLine } from "./tv.js";
-import { drawingPicture, shareImage, saveImage } from "./share.js";
+import { drawingPicture, resultsPicture, shareImage, saveImage } from "./share.js";
 
 const main = document.getElementById("main");
 const offline = document.getElementById("offline");
@@ -91,7 +91,8 @@ function setGame(g) {
   document.body.classList.toggle("playing", g.joined && g.phase === "draw");
   const key = g.joined ? `${g.phase} ${g.turn ?? 0} ${g.drawing} ${g.answerBy}` : "join";
   if (key !== screenKey) {
-    if (screenKey) closeSheet();
+    // "Play again" leaves a pop-up open, so nobody loses the picture they're sharing.
+    if (screenKey && !(screenKey.startsWith("done") && g.phase === "lobby")) closeSheet();
     screenKey = key;
     window.scrollTo(0, 0);
     update = (g.joined ? { lobby: lobbyScreen, pick: pickScreen, draw: g.drawing ? artistScreen : guesserScreen, reveal: revealScreen, done: doneScreen }[g.phase] : joinScreen)(g);
@@ -356,9 +357,17 @@ function doneScreen(g) {
   const foot = h("div");
   const wall = h("div", { class: "wall" });
   const id = screenKey;
-  fill(main, h("h1", { class: "center" }, winnerText(g.people)), scoreList(g.people), foot, h("h2", {}, "The fridge"), wall);
+  const load = api(`/api/gallery/${g.code}`);
+  const share = h("button", { class: `btn wide${g.isHost ? "" : " primary"}`, onclick: act(async () => {
+    // The scores are worth sharing even if the drawings didn't load.
+    const { drawings } = await load.catch(() => ({ drawings: [] }));
+    const title = winnerText(game.people);
+    const blob = await resultsPicture(ranked(game.people), title, drawings);
+    if (screenKey === id) showPicture(blob, "fridge-worthy-results.png", `${title} Fridge Worthy: ${location.origin}`, "The final scores and drawings");
+  }) }, "Share the results");
+  fill(main, h("h1", { class: "center" }, winnerText(g.people)), scoreList(g.people), share, foot, h("h2", {}, "The fridge"), wall);
   fill(wall, h("p", { class: "muted" }, "Hanging up the drawings…"));
-  api(`/api/gallery/${g.code}`).then(({ drawings }) => {
+  load.then(({ drawings }) => {
     if (screenKey !== id) return;
     fill(wall, drawings.length ? drawings.map((d) => h("button", { class: "hang", "aria-label": `${d.word} by ${d.by}`, onclick: act(() => showDrawing(d)) },
       sheetOfPaper([picture(d.ink), h("div", { class: "caption" }, h("b", {}, d.word), ` by ${d.by}`)]))) : h("p", { class: "muted" }, "Nobody drew anything."));
@@ -368,17 +377,18 @@ function doneScreen(g) {
     : h("p", { class: "grow center muted" }, `${g.host.name} can start another game.`), menuBtn()));
 }
 
-// The picture is made first: the phone's share sheet has to open straight from a tap.
-async function showDrawing(d) {
-  const blob = await drawingPicture(d);
+const showDrawing = async (d) => showPicture(await drawingPicture(d), "fridge-worthy.png", `${d.word} by ${d.by}. ${location.origin}`, `${d.word} by ${d.by}`);
+
+// Shows a finished picture with Save and Share. It's made beforehand because the phone's share sheet
+// has to open straight from a tap.
+function showPicture(blob, filename, words, alt) {
   const src = URL.createObjectURL(blob);
-  const filename = "fridge-worthy.png";
   showSheet(
-    h("img", { class: "share-preview", src, alt: `${d.word} by ${d.by}`, onload: () => URL.revokeObjectURL(src) }),
+    h("img", { class: "share-preview", src, alt, onload: () => URL.revokeObjectURL(src) }),
     h("div", { class: "row pad" },
-      h("button", { class: "btn grow", onclick: () => saveImage(blob, filename) }, "Save"),
+      h("button", { class: "btn grow", onclick: () => { saveImage(blob, filename); toast("Picture saved"); } }, "Save"),
       h("button", { class: "btn primary grow", onclick: act(async () => {
-        if (await shareImage(blob, filename, `${d.word} by ${d.by}. ${location.origin}`) === "saved") toast("Picture saved");
+        if (await shareImage(blob, filename, words) === "saved") toast("Picture saved");
       }) }, "Share")),
     h("button", { class: "btn wide pad", onclick: closeSheet }, "Close"));
 }
