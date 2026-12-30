@@ -162,6 +162,7 @@ function lobbyScreen(g) {
     count, h("div", { class: "card" }, people), rest);
 
   const turnsEach = segment("Drawings each", "turnsEach", options.turnsEach, (n) => n);
+  const pickSeconds = segment("Seconds to pick", "pickSeconds", options.pickSeconds, (n) => n);
   const seconds = segment("Seconds to draw", "seconds", options.seconds, (n) => n);
   const answerBy = segment("Answers", "answerBy", ["voice", "type"], (v) => (v === "voice" ? "Out loud" : "Typed"));
   return (g) => {
@@ -172,7 +173,7 @@ function lobbyScreen(g) {
     }
     const enough = g.people.length > 1;
     fill(rest,
-      h("div", { class: "card" }, turnsEach(g), seconds(g), answerBy(g), h("p", { class: "muted" }, howToAnswer(g))),
+      h("div", { class: "card" }, turnsEach(g), pickSeconds(g), seconds(g), answerBy(g), h("p", { class: "muted" }, howToAnswer(g))),
       h("h2", {}, "Words"),
       h("div", { class: "packs" }, options.packs.map((p) => {
         const on = g.packs.includes(p.id);

@@ -24,7 +24,6 @@ const MAX_MEMBERS = 40;
 const MAX_SCREENS = 150; // open connections per game
 const KEEP_DAYS = 14;
 const secs = (n) => (n * 1000) / SPEED;
-const PICK_MS = secs(20);
 const ANSWER_MS = secs(12); // the front of the line has this long to answer
 const REVEAL_MS = secs(12);
 const AWAY_MS = secs(20); // disconnected this long counts as gone (phones drop off whenever they lock)
@@ -32,6 +31,8 @@ const LOCKOUT_MS = secs(3); // after a miss, before buzzing again
 const LAST_GUESSES = 3; // how many people already in line still get to answer once time is up
 const TURNS = [1, 2, 3];
 const SECONDS = [60, 90, 120];
+const PICK_SECONDS = [10, 20, 30, 60]; // how long the artist has to choose a word
+const DEFAULT_PICK = 20;
 
 const COLORS = 12; // pen colors in public/board.js; 0 is the paper, which is the eraser
 const SIZES = 3;
@@ -81,7 +82,7 @@ const BUILD = buildHash.digest("hex").slice(0, 12);
 // ---------- game rules ----------
 //
 // A game: { code, hostId, created, phase, members: [profileId], scores: { id: n }, drawn: { id: n },
-//   turnsEach, seconds, answerBy: "voice" | "type", packs: [packId],
+//   turnsEach, seconds, pickSeconds, answerBy: "voice" | "type", packs: [packId],
 //   turn, drawerId, choices: [word], word, startedAt, endsAt,
 //   queue: [profileId], frontEndsAt, log: [{ id, how, text }],
 //   turns: [{ drawerId, word, ink: [stroke], winnerId, points }] }   the last one is the current drawing
@@ -150,7 +151,7 @@ function nextTurn(g) {
   g.turn++;
   g.phase = "pick";
   g.choices = drawWords(g);
-  g.endsAt = Date.now() + PICK_MS;
+  g.endsAt = Date.now() + secs(g.pickSeconds ?? DEFAULT_PICK);
 }
 
 function startDrawing(g, word) {
@@ -334,7 +335,7 @@ function screen(g) {
   const out = {
     code: g.code, phase: g.phase, host: person(g.hostId),
     people: g.members.map((id) => ({ ...person(id), score: g.scores[id], here: here(g, id) })),
-    turnsEach: g.turnsEach, seconds: g.seconds, answerBy: g.answerBy, packs: g.packs,
+    turnsEach: g.turnsEach, seconds: g.seconds, pickSeconds: g.pickSeconds ?? DEFAULT_PICK, answerBy: g.answerBy, packs: g.packs,
   };
   if (g.phase === "done" && g.final) out.people = g.final.map((f) => ({ ...person(f.id), score: f.score, here: here(g, f.id) }));
   if (g.phase === "lobby" || g.phase === "done") return out;
@@ -477,6 +478,7 @@ function applySettings(g, b) {
   };
   pick("turnsEach", TURNS);
   pick("seconds", SECONDS);
+  pick("pickSeconds", PICK_SECONDS);
   pick("answerBy", ["voice", "type"]);
   // Sent as what to turn on or off, so quick taps in a row can't undo each other.
   const on = new Set(g.packs);
@@ -497,7 +499,7 @@ async function handleApi(req, res, url) {
   }
 
   if (path === "/api/options" && method === "GET") {
-    return json(res, 200, { packs: PACKS.map(({ id, emoji, name }) => ({ id, emoji, name })), turnsEach: TURNS, seconds: SECONDS });
+    return json(res, 200, { packs: PACKS.map(({ id, emoji, name }) => ({ id, emoji, name })), turnsEach: TURNS, seconds: SECONDS, pickSeconds: PICK_SECONDS });
   }
 
   // Join link as a QR code. Built from the code only, so it can't be pointed elsewhere.
@@ -529,7 +531,7 @@ async function handleApi(req, res, url) {
 
   if (path === "/api/games" && method === "POST") {
     if (Object.keys(data.games).length >= MAX_GAMES) throw fail(503, "Too many games right now");
-    const g = { code: newCode(), hostId: me, created: new Date().toISOString(), members: [me], turnsEach: 1, seconds: 90, answerBy: "voice", packs: PACKS.map((p) => p.id) };
+    const g = { code: newCode(), hostId: me, created: new Date().toISOString(), members: [me], turnsEach: 1, seconds: 90, pickSeconds: DEFAULT_PICK, answerBy: "voice", packs: PACKS.map((p) => p.id) };
     backToLobby(g);
     data.games[g.code] = g;
     await save();
