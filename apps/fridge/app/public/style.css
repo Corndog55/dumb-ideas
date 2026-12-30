@@ -87,11 +87,39 @@ summary { cursor: pointer; }
 .setting > b { flex: 1; }
 .seg { display: flex; gap: 6px; }
 .seg button { min-height: 44px; min-width: 52px; padding: 4px 12px; border: 2px solid var(--line); border-radius: 10px; background: #fff; font-weight: 700; }
-.seg button.on, .packs button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
-.packs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.packs button { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 10px; border: 2px solid var(--card); border-radius: 12px; background: var(--card); text-align: left; font-weight: 700; line-height: 1.15; }
+.seg button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
 .startbar { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--door) 12px); z-index: 2; }
 .startbar p { margin: 0; }
+
+/* Host setup: exactly one screen tall, and only .decks scrolls. */
+.one-page { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; }
+.one-page main { flex: 1; min-height: 0; width: 100%; padding-bottom: 10px; }
+.setup { display: flex; flex-direction: column; gap: 10px; height: 100%; }
+.setup > * { flex: none; }
+.setup .btn { min-height: 44px; padding: 8px 12px; }
+.setup .btn.primary { min-height: 52px; }
+.setup-invite, .setup-box { display: flex; align-items: center; gap: 8px; }
+.setup-invite > .btn { background: var(--card); }
+.setup-invite .magnets { justify-content: flex-start; font-size: 1.9rem; flex-wrap: nowrap; }
+.qr { flex: none; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: #fff; }
+.qr img { display: block; width: 100%; }
+.qr-big { text-align: center; }
+.qr-big img { width: min(100%, 50dvh); background: #fff; }
+.setup-box { background: var(--card); border-radius: 14px; padding: 7px 8px 7px 14px; }
+.sub { font-size: .9rem; line-height: 1.25; color: var(--muted); }
+.strip { display: flex; gap: 3px; overflow: hidden; margin-top: 2px; }
+.decks-box { flex: 1 1 0; min-height: 130px; display: flex; flex-direction: column; background: var(--card); border-radius: 14px; overflow: hidden; }
+.decks-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line); line-height: 1.15; }
+.decks { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.deck { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 14px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; font-weight: 700; }
+.deck:last-child { border-bottom: 0; }
+.deck.on { background: #dfeafb; }
+.deck:focus-visible { outline-offset: -3px; }
+.deck-emoji { font-size: 1.3rem; line-height: 1; }
+.check { flex: none; width: 26px; height: 26px; border: 2px solid var(--muted); border-radius: 8px; display: grid; place-items: center; font-weight: 900; line-height: 1; }
+.deck.on .check { background: var(--blue); border-color: var(--blue); color: #fff; }
+/* Too short for one page (a phone on its side): scroll normally. */
+@media (max-height: 460px) { .one-page { display: block; height: auto; } .setup { height: auto; } .setup .decks-box { flex: none; } }
 
 /* Picking: words like the poetry kind of fridge magnet */
 .pick { text-align: center; padding-top: 5vh; }
