@@ -584,7 +584,7 @@ async function handleApi(req, res, url) {
       needHost();
       needPhase("lobby");
       if (g.members.length < 2) throw fail(400, "You need at least two people");
-      if (!g.packs.length) throw fail(400, "Pick at least one pack of words");
+      if (!g.packs.length) throw fail(400, "Pick at least one deck of words");
       shuffle(g.members); // the drawing order
       nextTurn(g);
       break;

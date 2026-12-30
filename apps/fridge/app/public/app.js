@@ -89,7 +89,8 @@ function setGame(g) {
   board.pen = g.drawing && g.phase === "draw" ? pen : null;
   board.send = (m) => live?.send({ t: "d", turn: g.turn, ...m });
   document.body.classList.toggle("playing", g.joined && g.phase === "draw");
-  const key = g.joined ? `${g.phase} ${g.turn ?? 0} ${g.drawing} ${g.answerBy}` : "join";
+  document.body.classList.toggle("one-page", g.joined && g.phase === "lobby" && g.isHost);
+  const key = g.joined ? `${g.phase} ${g.turn ?? 0} ${g.drawing} ${g.phase === "lobby" ? g.isHost : g.answerBy}` : "join";
   if (key !== screenKey) {
     // "Play again" leaves a pop-up open, so nobody loses the picture they're sharing.
     if (screenKey && !(screenKey.startsWith("done") && g.phase === "lobby")) closeSheet();
@@ -149,39 +150,90 @@ const share = act(async () => {
 const segment = (label, key, values, show) => (g) => h("div", { class: "setting" }, h("b", {}, label), h("div", { class: "seg", role: "group", "aria-label": label }, values.map((v) =>
   h("button", { class: g[key] === v ? "on" : "", "aria-pressed": String(g[key] === v), onclick: act(() => send("settings", { [key]: v })) }, show(v)))));
 
+const tvLink = (g, label) => h("a", { class: "btn", href: `#/tv/${g.code}`, target: "_blank", rel: "noopener", "aria-label": "Open TV screen" }, label);
+const qr = (g) => h("img", { src: `/api/qr?code=${g.code}`, alt: `QR code to join game ${g.code}` });
+
 function lobbyScreen(g) {
+  if (g.isHost) return setupScreen(g);
   const people = h("div", { class: "faces" });
   const count = h("h2");
-  const rest = h("div");
+  const how = h("p", { class: "center muted" });
   fill(main,
-    h("div", { class: "card invite" },
-      h("img", { src: `/api/qr?code=${g.code}`, alt: `QR code to join game ${g.code}` }),
+    h("div", { class: "card invite" }, qr(g),
       h("div", {}, h("div", { class: "muted" }, "Scan to join, or type"), magnets(g.code), h("div", { class: "row" },
-        h("button", { class: "btn", onclick: share }, "Share"),
-        h("a", { class: "btn", href: `#/tv/${g.code}`, target: "_blank", rel: "noopener" }, "Open TV screen")))),
-    count, h("div", { class: "card" }, people), rest);
-
-  const turnsEach = segment("Drawings each", "turnsEach", options.turnsEach, (n) => n);
-  const pickSeconds = segment("Seconds to pick", "pickSeconds", options.pickSeconds, (n) => n);
-  const seconds = segment("Seconds to draw", "seconds", options.seconds, (n) => n);
-  const answerBy = segment("Answers", "answerBy", ["voice", "type"], (v) => (v === "voice" ? "Out loud" : "Typed"));
+        h("button", { class: "btn", onclick: share }, "Share"), tvLink(g, "Open TV screen")))),
+    count, h("div", { class: "card" }, people),
+    h("p", { class: "center" }, `Waiting for ${g.host.name} to start.`), how, h("div", { class: "center" }, menuBtn()));
   return (g) => {
     count.textContent = plural(g.people.length, "person is in", "people are in");
     fill(people, g.people.map((p) => h("div", { class: `face${p.here ? "" : " gone"}` }, av(p, 52), h("span", {}, p.id === profile.me.id ? "You" : p.name))));
-    if (!g.isHost) {
-      return fill(rest, h("p", { class: "center" }, `Waiting for ${g.host.name} to start.`), h("p", { class: "center muted" }, howToAnswer(g)), h("div", { class: "center" }, menuBtn()));
-    }
+    how.textContent = howToAnswer(g);
+  };
+}
+
+// The host's lobby. It fills the screen exactly; only the list of decks scrolls.
+function setupScreen(g) {
+  const faces = h("div", { class: "strip" });
+  const count = h("b");
+  const rules = h("div", { class: "sub" });
+  const total = h("b", { class: "grow" });
+  const start = h("button", { class: "btn primary grow", onclick: act(() => send("start")) });
+  const all = options.packs.map((p) => p.id);
+  // Changes show right away; the server's copy follows, or puts things back if it said no.
+  const set = async (ids, on) => {
+    const packs = new Set(game.packs);
+    for (const id of ids) on ? packs.add(id) : packs.delete(id);
+    drawDecks([...packs]);
+    try { await send("settings", { [on ? "on" : "off"]: ids }); } catch (e) { toast(e.message); update?.(game); }
+  };
+  const rows = options.packs.map((p) => h("button", { class: "deck", onclick: () => set([p.id], !row(p.id).classList.contains("on")) },
+    h("span", { class: "deck-emoji" }, p.emoji), h("span", { class: "grow" }, p.name), h("span", { class: "check", "aria-hidden": "true" })));
+  const row = (id) => rows[all.indexOf(id)];
+  const drawDecks = (packs) => {
+    all.forEach((id) => {
+      const on = packs.includes(id);
+      row(id).classList.toggle("on", on);
+      row(id).setAttribute("aria-pressed", String(on));
+      row(id).lastChild.textContent = on ? "✓" : "";
+    });
+    total.textContent = `Decks (${packs.length} of ${all.length})`;
+  };
+
+  // The rules live in a pop-up, which stays current while it's open.
+  const settings = [
+    segment("Drawings each", "turnsEach", options.turnsEach, (n) => n),
+    segment("Seconds to pick a word", "pickSeconds", options.pickSeconds, (n) => n),
+    segment("Seconds to draw", "seconds", options.seconds, (n) => n),
+    segment("Answers", "answerBy", ["voice", "type"], (v) => (v === "voice" ? "Out loud" : "Typed")),
+  ];
+  const rulesBox = h("div");
+  const drawRules = (g) => fill(rulesBox, settings.map((s) => s(g)), h("p", { class: "muted" }, howToAnswer(g)));
+
+  fill(main, h("div", { class: "setup" },
+    h("div", { class: "setup-invite" },
+      h("button", { class: "qr", "aria-label": "Show a big QR code", onclick: () => showSheet(
+        h("h2", { class: "center" }, "Scan to join"), h("div", { class: "qr-big" }, qr(g), magnets(g.code)), h("button", { class: "btn wide pad", onclick: closeSheet }, "Done")) }, qr(g)),
+      h("div", { class: "grow" }, magnets(g.code)),
+      h("button", { class: "btn", onclick: share }, "Share"), tvLink(g, "📺 TV")),
+    h("div", { class: "setup-box" }, h("div", { class: "grow" }, count, faces), h("button", { class: "btn", onclick: menu }, "Players")),
+    h("div", { class: "setup-box" }, h("div", { class: "grow" }, h("b", {}, "Rules"), rules),
+      h("button", { class: "btn", onclick: () => { drawRules(game); showSheet(h("h2", {}, "Rules"), rulesBox, h("button", { class: "btn primary wide pad", onclick: closeSheet }, "Done")); } }, "Change")),
+    h("div", { class: "decks-box" },
+      h("div", { class: "decks-head" }, total,
+        h("button", { class: "btn", onclick: () => set(all, true) }, "Check all"),
+        h("button", { class: "btn", onclick: () => set(all, false) }, "Clear all")),
+      h("div", { class: "decks" }, rows)),
+    h("div", { class: "row" }, start)));
+
+  return (g) => {
+    count.textContent = plural(g.people.length, "person is in", "people are in");
+    fill(faces, g.people.map((p) => h("span", { class: p.here ? "" : "gone", title: p.name }, av(p, 30))));
+    rules.textContent = `${plural(g.turnsEach, "drawing")} each, ${g.pickSeconds}s to pick, ${g.seconds}s to draw, ${g.answerBy === "voice" ? "out loud" : "typed"}`;
+    drawDecks(g.packs);
+    if (rulesBox.isConnected) drawRules(g);
     const enough = g.people.length > 1;
-    fill(rest,
-      h("div", { class: "card" }, turnsEach(g), pickSeconds(g), seconds(g), answerBy(g), h("p", { class: "muted" }, howToAnswer(g))),
-      h("h2", {}, "Words"),
-      h("div", { class: "packs" }, options.packs.map((p) => {
-        const on = g.packs.includes(p.id);
-        return h("button", { class: on ? "on" : "", "aria-pressed": String(on), onclick: act(() => send("settings", { [on ? "off" : "on"]: [p.id] })) }, h("span", {}, p.emoji), p.name);
-      })),
-      h("div", { class: "startbar" },
-        h("button", { class: "btn primary wide", disabled: !enough || !g.packs.length, onclick: act(() => send("start")) }, !enough ? "Needs at least two people" : g.packs.length ? "Start the game" : "Pick some words first"),
-        menuBtn()));
+    start.disabled = !enough || !g.packs.length;
+    start.textContent = !enough ? "Needs at least two people" : g.packs.length ? "Start the game" : "Pick at least one deck";
   };
 }
 
