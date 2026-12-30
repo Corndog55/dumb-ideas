@@ -64,7 +64,7 @@ export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many
 // Fridge letters. "_" becomes an empty spot. Each word stays on one line.
 export function magnets(text, cls = "") {
   let i = 0;
-  return h("div", { class: `magnets ${cls}`, role: "img", "aria-label": text.replaceAll("_", "blank ") }, text.split(" ").map((w) =>
+  return h("div", { class: `magnets ${cls}`, role: "img", "aria-label": text.replace(/_/g, "blank ") }, text.split(" ").map((w) =>
     h("span", { class: "mword" }, [...w].map((ch) => h("span", { class: ch === "_" ? "spot" : `m m${i++ % 4}` }, ch === "_" ? "" : ch)))));
 }
 

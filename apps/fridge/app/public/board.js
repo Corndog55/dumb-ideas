@@ -3,6 +3,7 @@
 
 export const COLORS = ["#ffffff", "#22252b", "#8b919c", "#d7352b", "#f08a24", "#f5c518", "#3a9a48", "#1f66c1", "#6fc3ee", "#7d4bb5", "#f08bb4", "#8a5a34"];
 const WIDTHS = [9, 22, 60];
+const last = (list) => list[list.length - 1];
 
 function pen(ctx, s, k) {
   ctx.strokeStyle = ctx.fillStyle = COLORS[s.c];
@@ -32,10 +33,14 @@ function drawStroke(ctx, s, k, from = 0) {
   ctx.stroke();
 }
 
+// TVs often run browsers that are years old, so the TV screen sticks to older JavaScript: findLastIndex
+// here once left the paper blank after an undo.
 export function paint(ctx, size, ink) {
   ctx.fillStyle = COLORS[0];
   ctx.fillRect(0, 0, size, size);
-  for (const s of ink.slice(ink.findLastIndex((s) => s.x) + 1)) drawStroke(ctx, s, size / 1000);
+  let from = ink.length;
+  while (from > 0 && !ink[from - 1].x) from--; // back to the last "clear"
+  for (const s of ink.slice(from)) drawStroke(ctx, s, size / 1000);
 }
 
 // A still picture of a finished drawing.
@@ -79,9 +84,9 @@ export class Board {
     const k = this.canvas.width / 1000;
     if (m.o === "b") {
       this.ink.push({ c: m.c, w: m.w, p: [...m.p] });
-      drawStroke(this.ctx, this.ink.at(-1), k);
+      drawStroke(this.ctx, last(this.ink), k);
     } else if (m.o === "m") {
-      const s = this.ink.at(-1);
+      const s = last(this.ink);
       if (!s?.p) return;
       const from = s.p.length / 2;
       s.p.push(...m.p);
@@ -129,7 +134,7 @@ export class Board {
     el.addEventListener("pointermove", (e) => {
       if (e.pointerId !== this.pointer || !this.pen) return;
       const r = el.getBoundingClientRect();
-      const p = this.ink.at(-1).p;
+      const p = last(this.ink).p;
       let [x, y] = p.slice(-2);
       const fresh = [];
       const moves = e.getCoalescedEvents?.() ?? [];
@@ -141,7 +146,7 @@ export class Board {
       if (!fresh.length) return;
       this.apply({ o: "m", p: fresh });
       this.waiting.push(...fresh);
-      this.timer ??= setTimeout(() => this.flush(), 35); // about 28 updates a second
+      if (!this.timer) this.timer = setTimeout(() => this.flush(), 35); // about 28 updates a second
     });
     const up = (e) => e.pointerId === this.pointer && this.stop();
     el.addEventListener("pointerup", up);
