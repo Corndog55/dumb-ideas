@@ -4,7 +4,7 @@ let ctx = null;
 export const soundOn = () => ctx?.state === "running";
 
 export async function startSound() {
-  ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
   await ctx.resume();
 }
 

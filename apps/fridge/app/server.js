@@ -24,7 +24,7 @@ const MAX_MEMBERS = 40;
 const MAX_SCREENS = 150; // open connections per game
 const KEEP_DAYS = 14;
 const secs = (n) => (n * 1000) / SPEED;
-const ANSWER_MS = secs(12); // the front of the line has this long to answer
+const answerMs = (g) => secs(g.answerBy === "type" ? 20 : 12); // how long the front of the line has; typing takes longer
 const REVEAL_MS = secs(12);
 const AWAY_MS = secs(20); // disconnected this long counts as gone (phones drop off whenever they lock)
 const LOCKOUT_MS = secs(3); // after a miss, before buzzing again
@@ -179,7 +179,7 @@ function endTurn(g, winnerId = null) {
   g.endsAt = Date.now() + REVEAL_MS;
 }
 
-const armFront = (g) => (g.frontEndsAt = g.queue.length ? Date.now() + ANSWER_MS : 0);
+const armFront = (g) => (g.frontEndsAt = g.queue.length ? Date.now() + answerMs(g) : 0);
 
 // The person at the front missed, passed, or ran out of time. The next one is up.
 function dropFront(g, how, text = "") {
@@ -326,7 +326,8 @@ function mask(g) {
   const chars = [...shown(g.word)];
   const spots = chars.flatMap((ch, i) => (/[\p{L}\p{N}]/u.test(ch) ? [i] : []));
   const open = [spots[0], spots[Math.floor(spots.length / 2)]].slice(0, hintCount(g));
-  return chars.map((ch, i) => (spots.includes(i) && !open.includes(i) ? "_" : ch)).join("");
+  // Periods stay out: "_._." could only be E.T.
+  return chars.map((ch, i) => (spots.includes(i) && !open.includes(i) ? "_" : ch === "." ? "" : ch)).join("");
 }
 
 // Everything that is safe for anyone with the code to see. The word is in it only once the turn is over.
@@ -347,7 +348,7 @@ function screen(g) {
     out.mask = mask(g);
     out.queue = g.queue.map(person);
     out.frontMs = g.queue.length ? g.frontEndsAt - now : 0;
-    out.frontOf = ANSWER_MS;
+    out.frontOf = answerMs(g);
     out.log = g.log.map((l) => ({ ...person(l.id), how: l.how, text: l.text }));
   }
   if (g.phase === "reveal") {

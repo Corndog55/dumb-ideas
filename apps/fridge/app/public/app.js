@@ -321,7 +321,7 @@ function artistScreen(g) {
       setClock(time, g.ms);
       fill(head, h("div", { class: "grow who" }, h("small", {}, up ? `${up.name} is answering` : "Draw"), h("b", {}, g.word)), time);
     }
-    const last = g.log.at(-1);
+    const last = g.log[g.log.length - 1];
     status.textContent = rest.length ? `Next in line: ${names(rest)}` : up ? "Keep drawing!" : last ? logLine(last) : "It's live on the TV as you draw.";
   };
 }
@@ -383,7 +383,7 @@ function guesserScreen(g) {
       if (!buzz.isConnected) fill(zone, buzz);
     }
     fill(line, g.queue.map((p, i) => h("li", { class: i ? "" : "first" }, h("i", {}, i + 1), av(p, 30), h("span", {}, p.id === profile.me.id ? "You" : p.name))));
-    log.textContent = g.log.length ? logLine(g.log.at(-1)) : "";
+    log.textContent = g.log.length ? logLine(g.log[g.log.length - 1]) : "";
   };
 }
 
