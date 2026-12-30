@@ -11,7 +11,7 @@ Fridge Worthy: a party drawing and guessing game. Served at `https://fridge.almo
 ## Host settings
 
 - **Answers.** "Out loud": the person says it and the artist taps Yes or Nope. "Typed": the person types it (they can start while in line) and the server checks it. `app/guess.js` allows for small typos.
-- **Drawings each** (1 to 3), **seconds to draw** (60, 90, 120), and which packs of words to use.
+- **Drawings each** (1 to 3), **seconds to pick a word** (10, 20, 30, 60; when time runs out the game picks the first one), **seconds to draw** (60, 90, 120), and which packs of words to use.
 
 The blanks on the TV open one letter at half time, and a second one later for longer words. When time runs out, up to 3 people already in line still get to answer. After a miss, a player waits 3 seconds before buzzing again.
 
