@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1230">
+<title>Ball Drop</title>
+<meta name="description" content="A New Year's ball drop for your phone or TV. Counts down to your midnight.">
+<meta property="og:title" content="Ball Drop">
+<meta property="og:description" content="A New Year's ball drop for your phone or TV. Counts down to your midnight.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a1230'/%3E%3Cpath d='M16 0v8' stroke='%23ffd27a' stroke-width='2'/%3E%3Ccircle cx='16' cy='18' r='10' fill='%23ffd27a'/%3E%3C/svg%3E">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0a1230;color:#fff3d6;font:600 16px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+#bar{position:fixed;left:0;right:0;bottom:0;bottom:env(safe-area-inset-bottom,0);display:flex;justify-content:center;flex-wrap:wrap;padding:8px;transition:opacity .5s}
+#bar.idle{opacity:0}
+#bar:focus-within{opacity:1}
+button,select{box-sizing:border-box;height:44px;margin:4px;padding:0 14px;border:1px solid #56639a;border-radius:8px;background:#141d45;color:#fff3d6;font:inherit;cursor:pointer;max-width:46vw}
+button:hover,select:hover{background:#202c60}
+button:focus-visible,select:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+#sound[aria-pressed=false]{background:#ffd27a;border-color:#ffd27a;color:#1b1430}
+#note{position:fixed;top:0;left:0;right:0;padding:14px;padding-top:calc(14px + env(safe-area-inset-top,0px));text-align:center;color:#c3cbee;text-shadow:0 1px 4px #0a1230;pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<div id="note"></div>
+<div id="live" class="sr" role="status"></div>
+<div id="bar">
+<button id="sound" aria-pressed="false">Turn on sound</button>
+<button id="practice">Practice drop</button>
+<button id="full">Full screen</button>
+<select id="tz" aria-label="Whose midnight">
+<option value="">My midnight</option>
+<option value="America/New_York">New York</option>
+<option value="America/Chicago">Chicago</option>
+<option value="America/Denver">Denver</option>
+<option value="America/Los_Angeles">Los Angeles</option>
+<option value="America/Anchorage">Anchorage</option>
+<option value="Pacific/Honolulu">Honolulu</option>
+</select>
+</div>
+<script>
+// Plain older syntax on purpose, so TV browsers can run it.
+(function () {
+"use strict";
+function $(id) { return document.getElementById(id); }
+var cv = $("c"), g = cv.getContext("2d"), calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+var q = {};
+location.search.slice(1).split("&").forEach(function (p) { var a = p.split("="); q[a[0]] = decodeURIComponent(a[1] || ""); });
+
+/* ---------- clock ---------- */
+var skew = 0;
+function now() { return Date.now() + skew; }
+function sync(tries, best) {
+  if (!window.fetch) return;
+  var t0 = Date.now();
+  fetch("/cdn-cgi/trace", { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
+    var t1 = Date.now(), m = /^ts=([\d.]+)/m.exec(t);
+    if (!m) return;
+    var s = { rtt: t1 - t0, off: parseFloat(m[1]) * 1000 - (t0 + t1) / 2 };
+    if (!best || s.rtt < best.rtt) best = s;
+    if (tries > 1) return sync(tries - 1, best);
+    if (best.rtt < 3000) skew = Math.abs(best.off) >= 1000 ? best.off : 0;
+  }).catch(function () {});
+}
+sync(3); setInterval(function () { sync(3); }, 600000);
+
+var tz = "";
+function wall(t) { // wall-clock parts at time t in the chosen zone
+  if (!tz) { var d = new Date(t); return { y: d.getFullYear(), mo: d.getMonth() + 1, d: d.getDate() }; }
+  var o = {};
+  new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23" })
+    .formatToParts(new Date(t)).forEach(function (p) { o[p.type] = +p.value; });
+  return { y: o.year, mo: o.month, d: o.day, asUTC: Date.UTC(o.year, o.month - 1, o.day, o.hour % 24, o.minute, o.second) };
+}
+function newYear(y) { // instant that year y begins
+  if (!tz) return new Date(y, 0, 1).getTime();
+  var u = Date.UTC(y, 0, 1), w = wall(u);
+  return u - (w.asUTC - u);
+}
+var target = 0, year = 0;
+function aim() {
+  var w = wall(now());
+  year = w.mo === 1 && w.d === 1 ? w.y : w.y + 1; // all of January 1 is the party
+  target = newYear(year);
+}
+function setTz(z) {
+  tz = z;
+  try { wall(Date.now()); } catch (e) { tz = ""; }
+  $("tz").value = tz;
+  if ($("tz").value !== tz) { var o = document.createElement("option"); o.value = tz; o.textContent = tz.split("/").pop().replace(/_/g, " "); $("tz").appendChild(o); $("tz").value = tz; }
+  aim();
+}
+setTz(q.tz || "");
+
+var DROP = 60, PARTY = 25, prac = null;
+function startPractice(s) { prac = { t: now() + s * 1000, len: s }; clearShow(); }
+function state() {
+  var t = now(), real = (target - t) / 1000;
+  if (prac) {
+    var left = (prac.t - t) / 1000;
+    if (left < -PARTY || (real > 0 && real < DROP + 10)) { prac = null; clearShow(); }
+    else return { left: left, len: prac.len, practice: true };
+  }
+  return { left: real, len: DROP, practice: false };
+}
+
+/* ---------- bulb lettering, 5x7 ---------- */
+var F = {
+"0":"0e11131519110e","1":"040c040404040e","2":"0e11010204081f","3":"1f02040201110e","4":"02060a121f0202","5":"1f101e0101110e","6":"0608101e11110e","7":"1f010204080808","8":"0e11110e11110e","9":"0e11110f01020c",
+":":"00040400040400"," ":"00000000000000","H":"1111111f111111","A":"0e11111f111111","P":"1e11111e101010","Y":"1111110a040404","N":"11191513111111","E":"1f10101e10101f","W":"1111111515150a","R":"1e11111e141211"};
+function bit(ch, r, c) { return parseInt(F[ch].substr(r * 2, 2), 16) >> (4 - c) & 1; }
+function bulbs(str, cx, cy, p, on, off) {
+  var w = str.length * 6 - 1, x0 = cx - (w - 1) * p / 2, y0 = cy - 3 * p, i, r, c, x, y, lit = [];
+  g.fillStyle = off;
+  g.beginPath();
+  for (i = 0; i < str.length; i++) for (r = 0; r < 7; r++) for (c = 0; c < 5; c++) {
+    x = x0 + (i * 6 + c) * p; y = y0 + r * p;
+    if (bit(str[i], r, c)) lit.push(x, y);
+  }
+  if (!on) { for (i = 0; i < lit.length; i += 2) { g.moveTo(lit[i] + p * .38, lit[i + 1]); g.arc(lit[i], lit[i + 1], p * .38, 0, 7); } g.fill(); return; }
+  g.fillStyle = on; g.globalAlpha = .22; g.beginPath();
+  for (i = 0; i < lit.length; i += 2) { g.moveTo(lit[i] + p * .85, lit[i + 1]); g.arc(lit[i], lit[i + 1], p * .85, 0, 7); }
+  g.fill(); g.globalAlpha = 1; g.beginPath();
+  for (i = 0; i < lit.length; i += 2) { g.moveTo(lit[i] + p * .42, lit[i + 1]); g.arc(lit[i], lit[i + 1], p * .42, 0, 7); }
+  g.fill();
+}
+
+/* ---------- scene ---------- */
+var W, H, L = {}, bg = document.createElement("canvas");
+function seeded(s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+function size() {
+  var iw = window.innerWidth, ih = window.innerHeight, d = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2100000 / (iw * ih)));
+  W = cv.width = Math.round(iw * d); H = cv.height = Math.round(ih * d);
+  var foot = $("bar").offsetHeight * d + H * .01;
+  L.bw = Math.min(W * .94, H * .8); L.bh = Math.min(L.bw * .36, H * .24);
+  L.by = H - foot - L.bh; L.bx = (W - L.bw) / 2;
+  L.yp = Math.min(L.bw * .55 / 23, H * .085 / 7);          // bulb pitch of the year
+  L.roof = L.by - H * .015; L.yy = L.roof - L.yp * 4.3;
+  L.R = Math.min(W * .17, H * .115);
+  L.top = Math.max(H * .05, 52 * d); L.y0 = L.top + L.R; L.y1 = L.yy - L.yp * 4.6 - L.R;
+  paintBg();
+}
+function paintBg() {
+  bg.width = W; bg.height = H;
+  var b = bg.getContext("2d"), r = seeded(2027), i, x, s = b.createLinearGradient(0, 0, 0, H);
+  s.addColorStop(0, "#0a1230"); s.addColorStop(.6, "#27306b"); s.addColorStop(1, "#6a4a7c");
+  b.fillStyle = s; b.fillRect(0, 0, W, H);
+  b.fillStyle = "#dfe5ff";
+  for (i = 0; i < 90; i++) { b.globalAlpha = .2 + r() * .6; var z = Math.max(1, H / 700 * (1 + r())); b.fillRect(r() * W, r() * H * .55, z, z); }
+  b.globalAlpha = 1;
+  [["#1d2558", .44, .1], ["#121a44", .32, .5]].forEach(function (k) {
+    x = -H * .02;
+    while (x < W) {
+      var w = H * (.05 + r() * .07), away = Math.min(1, Math.abs(x + w / 2 - W / 2) / (H * .6)), h = H * (k[1] * (.55 + .45 * away) * (.65 + r() * .5)), y = H - h;
+      b.fillStyle = k[0]; b.fillRect(x, y, w + 1, h);
+      if (r() > .6) b.fillRect(x + w * .46, y - h * .15, w * .08, h * .15);
+      var u = H / 90;
+      for (var yy = y + u; yy < H; yy += u * 1.5) for (var xx = x + u * .7; xx < x + w - u; xx += u * 1.2) if (r() < k[2] * .6) { b.fillStyle = r() > .25 ? "#e9b765" : "#93a6e8"; b.globalAlpha = .35 + r() * .5; b.fillRect(xx, yy, u * .5, u * .75); }
+      b.globalAlpha = 1; x += w;
+    }
+  });
+  // tower, mast, billboard
+  b.fillStyle = "#0b1133"; b.fillRect(L.bx + L.bw * .1, L.roof, L.bw * .8, H);
+  b.fillRect(L.bx + L.bw * .06, L.roof, L.bw * .88, H * .008);
+  b.fillStyle = "#8d97c9"; b.fillRect(W / 2 - H * .003, L.top - H * .02, H * .006, L.roof - L.top + H * .02);
+  b.fillStyle = "#070b22"; b.fillRect(L.bx, L.by, L.bw, L.bh);
+  b.strokeStyle = "#c08a3c"; b.lineWidth = Math.max(2, H * .005); b.strokeRect(L.bx, L.by, L.bw, L.bh);
+}
+
+/* faceted ball */
+var ROWS = 11, COLS = 22;
+function ball(cx, cy, t, hot) {
+  var R = L.R, i, j, k, glow = g.createRadialGradient(cx, cy, R * .8, cx, cy, R * (hot ? 2.6 : 1.9));
+  glow.addColorStop(0, hot ? "rgba(255,225,160,.75)" : "rgba(255,210,130,.45)"); glow.addColorStop(1, "rgba(255,200,120,0)");
+  g.fillStyle = glow; g.fillRect(cx - R * 2.6, cy - R * 2.6, R * 5.2, R * 5.2);
+  g.fillStyle = "#3a2b55"; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+  var spin = calm ? 0 : t * .25, step = Math.PI * 2 / COLS, off = spin % step, base = Math.floor(spin / step);
+  function pt(r, c) { var a = Math.PI * r / ROWS, b = c * step + off; return [cx + R * Math.sin(a) * Math.sin(b), cy - R * Math.cos(a), Math.cos(b)]; }
+  for (i = 0; i < ROWS; i++) for (j = -COLS / 4 - 1; j <= COLS / 4; j++) {
+    var A = pt(i, j), B = pt(i, j + 1), C = pt(i + 1, j + 1), D = pt(i + 1, j);
+    if (A[2] < 0 || B[2] < 0) continue;
+    for (k = 0; k < 2; k++) {
+      var id = (((j - base) % COLS + COLS) % COLS) * 31 + i * 17 + k * 7;
+      var tw = Math.sin(t * (calm ? .3 : 1.1 + id % 5 * .35) + id * 2.4);
+      var hue = hot ? (id * 47 + t * 60) % 360 : id % 7 === 0 ? 215 : id % 5 === 0 ? 335 : 40;
+      g.fillStyle = "hsl(" + (hue | 0) + "," + (hot ? 85 : 80) + "%," + ((56 + tw * 24 + (k ? 0 : 7) - i * 1.2) | 0) + "%)";
+      g.beginPath(); g.moveTo(A[0], A[1]);
+      if (k) { g.lineTo(C[0], C[1]); g.lineTo(D[0], D[1]); } else { g.lineTo(B[0], B[1]); g.lineTo(C[0], C[1]); }
+      g.fill();
+    }
+  }
+}
+
+/* fireworks and confetti */
+var parts = [], conf = [], nextFw = 0;
+function clearShow() { parts = []; conf = []; nextFw = 0; lastSec = null; partied = false; stopSong(); }
+function burst() {
+  var side = Math.random() < .5 ? -1 : 1, x = W / 2 + side * (.14 + Math.random() * .34) * W, y = H * (.1 + Math.random() * .36);
+  var hue = [42, 335, 205, 20, 275, 150][Math.random() * 6 | 0], n = parts.length > 420 ? 24 : 60, sp = H * (.16 + Math.random() * .14);
+  for (var i = 0; i < n; i++) { var a = Math.PI * 2 * i / n, v = sp * (i % 2 ? 1 : .6) * (.9 + Math.random() * .2); parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: 0, life: 1.3 + Math.random() * .8, c: "hsl(" + (i % 2 ? hue : hue + 25) + ",95%,68%)" }); }
+  boom();
+}
+function show(dt, t) {
+  if (t > nextFw) { burst(); nextFw = t + (calm ? 2.5 : .35 + Math.random() * .8); }
+  var i, p, lw = Math.max(1.5, H / 420);
+  g.lineWidth = lw; g.lineCap = "round"; g.globalCompositeOperation = "lighter";
+  for (i = parts.length - 1; i >= 0; i--) {
+    p = parts[i]; p.a += dt;
+    if (p.a > p.life) { parts.splice(i, 1); continue; }
+    var dr = Math.exp(-1.5 * dt); p.vx *= dr; p.vy = p.vy * dr + H * .07 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    g.globalAlpha = Math.min(1, (p.life - p.a) * 1.6); g.strokeStyle = p.c;
+    g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * .09, p.y - p.vy * .09); g.stroke();
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+}
+function confetti(dt, t) {
+  if (calm) return;
+  var n = 110, i, p, s = H / 95, cols = ["#ffd27a", "#ff7aa8", "#8fb4ff", "#fff3d6", "#7fe0b8"];
+  while (conf.length < n) conf.push({ x: Math.random() * W, y: -Math.random() * H, v: H * (.1 + Math.random() * .1), k: Math.random() * 7, c: cols[conf.length % 5] });
+  for (i = 0; i < n; i++) {
+    p = conf[i]; p.y += p.v * dt; p.x += Math.sin(t * 1.5 + p.k) * H * .04 * dt;
+    if (p.y > H) { p.y = -s; p.x = Math.random() * W; }
+    g.fillStyle = p.c; g.fillRect(p.x, p.y, s * .8, s * (.25 + .75 * Math.abs(Math.sin(t * 3 + p.k))));
+  }
+}
+
+/* ---------- sound ---------- */
+var ac = null, out = null, song = null, noise = null;
+function soundOn() { return ac && ac.state === "running" && out.gain.value > 0; }
+function tone(f, at, len, vol, type, dest) {
+  var o = ac.createOscillator(), v = ac.createGain();
+  o.type = type || "triangle"; o.frequency.value = f;
+  v.gain.setValueAtTime(0, at); v.gain.linearRampToValueAtTime(vol, at + .015); v.gain.exponentialRampToValueAtTime(.001, at + len);
+  o.connect(v); v.connect(dest || out); o.start(at); o.stop(at + len + .05);
+}
+function boom() {
+  if (!soundOn()) return;
+  var s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(), t = ac.currentTime;
+  s.buffer = noise; f.type = "lowpass"; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(80, t + .7);
+  v.gain.setValueAtTime(.22, t); v.gain.exponentialRampToValueAtTime(.001, t + .9);
+  s.connect(f); f.connect(v); v.connect(out); s.start(t); s.stop(t + 1);
+}
+function stopSong() { if (song) { song.disconnect(); song = null; } }
+function auldLangSyne() { // traditional tune, F major: [semitones from F4, beats]
+  stopSong(); song = ac.createGain(); song.connect(out);
+  var v = [[-5,1],[0,1.5],[0,.5],[0,1],[4,1],[2,1.5],[0,.5],[2,1],[4,1],[0,1.5],[0,.5],[4,1],[7,1],[9,3],[9,1],[7,1.5],[4,.5],[4,1],[0,1],[2,1.5],[0,.5],[2,1],[4,1],[0,1.5],[-3,.5],[-3,1],[-5,1],[0,3]];
+  var c = [[9,1],[7,1.5],[4,.5],[4,1],[0,1],[2,1.5],[0,.5],[2,1],[9,1],[7,1.5],[4,.5],[4,1],[7,1],[9,3],[9,1],[7,1.5],[4,.5],[4,1],[0,1],[2,1.5],[0,.5],[2,1],[4,1],[0,1.5],[-3,.5],[-3,1],[-5,1],[0,3]];
+  var beat = .56, s = ac.currentTime + 1.6, at = s, F4 = 349.23;
+  function hz(n) { return F4 * Math.pow(2, n / 12); }
+  v.concat(c).forEach(function (n) { tone(hz(n[0]), at, n[1] * beat + .35, .2, "triangle", song); tone(hz(n[0] + 12), at, n[1] * beat * .7, .035, "sine", song); at += n[1] * beat; });
+  var bars = [[0,4,7],[-5,-1,2],[0,4,7],[-7,-3,0],[0,4,7],[-5,-1,2],[-7,-3,0],[0,4,7]];
+  for (var i = 0; i < 16; i++) bars[i % 8].forEach(function (n) { [0, 2].forEach(function (b) { tone(hz(n - 12), s + (1 + i * 4 + b) * beat, 1.3, .05, "triangle", song); }); });
+}
+$("sound").onclick = function () {
+  if (!ac) {
+    var A = window.AudioContext || window.webkitAudioContext; if (!A) { this.textContent = "No sound here"; return; }
+    ac = new A(); out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination);
+    noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); var d = noise.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state === "suspended") ac.resume();
+  var on = out.gain.value === 0; out.gain.value = on ? .9 : 0;
+  this.setAttribute("aria-pressed", String(on)); this.textContent = on ? "Sound on" : "Turn on sound";
+  if (on) tone(880, ac.currentTime + .05, .5, .2);
+};
+
+/* ---------- controls ---------- */
+$("practice").onclick = function () { if (prac) { prac = null; clearShow(); } else startPractice(20); };
+$("full").onclick = function () {
+  var d = document, e = d.documentElement;
+  if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+  else { var f = (e.requestFullscreen || e.webkitRequestFullscreen).call(e); if (f && f.catch) f.catch(function () {}); }
+};
+if (!document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen) $("full").style.display = "none";
+$("tz").onchange = function () { setTz(this.value); clearShow(); };
+var idle;
+function wake() { $("bar").className = ""; clearTimeout(idle); idle = setTimeout(function () { $("bar").className = "idle"; }, 8000); stayAwake(); }
+var lock = null;
+function stayAwake() {
+  if (lock || !navigator.wakeLock || document.hidden) return;
+  lock = true;
+  navigator.wakeLock.request("screen").then(function (l) { lock = l; l.addEventListener("release", function () { lock = null; }); }, function () { lock = null; });
+}
+["pointermove", "pointerdown", "touchstart", "keydown"].forEach(function (e) { addEventListener(e, wake); });
+document.addEventListener("visibilitychange", function () { if (!document.hidden) { stayAwake(); if (ac && ac.state !== "running") ac.resume(); } });
+addEventListener("resize", size);
+
+/* ---------- main loop ---------- */
+var lastSec = null, partied = false, prev = 0;
+function two(n) { return (n < 10 ? "0" : "") + n; }
+function text(el, s) { if (el.textContent !== s) el.textContent = s; }
+function frame(ms) {
+  requestAnimationFrame(frame);
+  var dt = Math.min(.05, (ms - prev) / 1000), t = ms / 1000; prev = ms;
+  var s = state(), party = s.left <= 0, sec = Math.ceil(s.left);
+  if (!s.practice && s.left < -86400) { aim(); clearShow(); s = state(); party = s.left <= 0; sec = Math.ceil(s.left); } // January 2
+  if (sec !== lastSec) {
+    if (!party && sec <= 10) { text($("live"), String(sec)); if (soundOn()) tone(sec <= 3 ? 880 : 587, ac.currentTime, .28, .3); }
+    lastSec = sec;
+  }
+  if (party && !partied) {
+    partied = true; text($("live"), "Happy New Year " + year);
+    if (soundOn() && s.left > -3) { [523, 659, 784, 1047].forEach(function (f) { tone(f, ac.currentTime, 2.5, .15); }); auldLangSyne(); }
+  }
+  g.drawImage(bg, 0, 0);
+  if (party) show(dt, t);
+  var k = party ? 1 : Math.max(0, Math.min(1, 1 - s.left / s.len));
+  ball(W / 2, L.y0 + (L.y1 - L.y0) * k, t, party);
+  bulbs(String(year), W / 2, L.yy, L.yp, party ? "#ffe2a0" : null, "#454e86");
+  var cx = W / 2, cy = L.by + L.bh / 2, fit = L.bw * .92;
+  if (party) { var p = Math.min(fit / 47, L.bh * .84 / 16); bulbs("HAPPY", cx, cy - p * 4.5, p, "#ffd27a"); bulbs("NEW YEAR", cx, cy + p * 4.5, p, "#ffd27a"); }
+  else if (sec <= 10) bulbs(String(sec), cx, cy, L.bh * .8 / 7, sec <= 3 ? "#ff7aa8" : "#ffd27a");
+  else { var str = two(Math.floor(sec / 3600)) + ":" + two(Math.floor(sec / 60) % 60) + ":" + two(sec % 60); bulbs(str, cx, cy, fit / (str.length * 6), "#ffd27a"); }
+  if (party) confetti(dt, t);
+  if (party && s.left > -.8 && !calm) { g.fillStyle = "rgba(255,240,205," + (.55 * (1 + s.left / .8)) + ")"; g.fillRect(0, 0, W, H); }
+  var z = $("tz"), place = tz ? z.options[z.selectedIndex].text : "";
+  text($("note"), s.practice ? "Practice drop" : party ? "" : place ? "Midnight in " + place : "");
+  text($("practice"), prac ? "Stop practice" : "Practice drop");
+}
+size(); wake();
+if (+q.practice > 0) startPractice(Math.min(600, +q.practice));
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
