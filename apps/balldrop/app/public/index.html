@@ -58,8 +58,8 @@ function sync(tries, best) {
   var t0 = Date.now();
   fetch("/cdn-cgi/trace", { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
     var t1 = Date.now(), m = /^ts=([\d.]+)/m.exec(t);
-    if (!m) return;
-    var s = { rtt: t1 - t0, off: parseFloat(m[1]) * 1000 - (t0 + t1) / 2 };
+    if (!m) return; // ts is cut to the whole second, so aim for the middle of it
+    var s = { rtt: t1 - t0, off: parseFloat(m[1]) * 1000 + 500 - (t0 + t1) / 2 };
     if (!best || s.rtt < best.rtt) best = s;
     if (tries > 1) return sync(tries - 1, best);
     if (best.rtt < 3000) skew = Math.abs(best.off) >= 1000 ? best.off : 0;
