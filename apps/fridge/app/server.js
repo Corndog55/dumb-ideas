@@ -24,10 +24,11 @@ const MAX_MEMBERS = 40;
 const MAX_SCREENS = 150; // open connections per game
 const KEEP_DAYS = 14;
 const secs = (n) => (n * 1000) / SPEED;
-const answerMs = (g) => secs(g.answerBy === "type" ? 20 : 12); // how long the front of the line has; typing takes longer
+const ANSWER_MS = secs(12); // the front of the line has this long to answer
 const REVEAL_MS = secs(12);
 const AWAY_MS = secs(20); // disconnected this long counts as gone (phones drop off whenever they lock)
 const LOCKOUT_MS = secs(3); // after a miss, before buzzing again
+const RETYPE_MS = secs(1); // after a typed miss, so nobody can machine-gun guesses
 const LAST_GUESSES = 3; // how many people already in line still get to answer once time is up
 const TURNS = [1, 2, 3];
 const SECONDS = [60, 90, 120];
@@ -70,6 +71,9 @@ for (const [code, g] of Object.entries(data.games)) {
   if (Date.parse(g.created) < cutoff) delete data.games[code];
 }
 
+// Typed games no longer have a line, so empty one left by a version that did.
+for (const g of Object.values(data.games)) if (g.answerBy === "type") g.queue = [];
+
 const profiles = createProfiles({ data, save });
 
 // A fingerprint of the page's files. It goes into index.html and into the first message on every
@@ -83,6 +87,7 @@ const BUILD = buildHash.digest("hex").slice(0, 12);
 //
 // A game: { code, hostId, created, phase, members: [profileId], scores: { id: n }, drawn: { id: n },
 //   turnsEach, seconds, pickSeconds, answerBy: "voice" | "type", packs: [packId],
+//   ("voice": buzz to get in line, the artist judges. "type": everyone guesses at once, the server judges.)
 //   turn, drawerId, choices: [word], word, startedAt, endsAt,
 //   queue: [profileId], frontEndsAt, log: [{ id, how, text }],
 //   turns: [{ drawerId, word, ink: [stroke], winnerId, points }] }   the last one is the current drawing
@@ -179,14 +184,17 @@ function endTurn(g, winnerId = null) {
   g.endsAt = Date.now() + REVEAL_MS;
 }
 
-const armFront = (g) => (g.frontEndsAt = g.queue.length ? Date.now() + answerMs(g) : 0);
+const armFront = (g) => (g.frontEndsAt = g.queue.length ? Date.now() + ANSWER_MS : 0);
 
-// The person at the front missed, passed, or ran out of time. The next one is up.
-function dropFront(g, how, text = "") {
-  const id = g.queue.shift();
+function miss(g, id, how, text, wait) {
   g.log.push({ id, how, text });
   g.log = g.log.slice(-6);
-  g.lockout[id] = Date.now() + LOCKOUT_MS;
+  g.lockout[id] = Date.now() + wait;
+}
+
+// The person at the front missed, passed, or ran out of time. The next one is up.
+function dropFront(g, how) {
+  miss(g, g.queue.shift(), how, "", LOCKOUT_MS);
   armFront(g);
 }
 
@@ -348,7 +356,7 @@ function screen(g) {
     out.mask = mask(g);
     out.queue = g.queue.map(person);
     out.frontMs = g.queue.length ? g.frontEndsAt - now : 0;
-    out.frontOf = answerMs(g);
+    out.frontOf = ANSWER_MS;
     out.log = g.log.map((l) => ({ ...person(l.id), how: l.how, text: l.text }));
   }
   if (g.phase === "reveal") {
@@ -532,7 +540,7 @@ async function handleApi(req, res, url) {
 
   if (path === "/api/games" && method === "POST") {
     if (Object.keys(data.games).length >= MAX_GAMES) throw fail(503, "Too many games right now");
-    const g = { code: newCode(), hostId: me, created: new Date().toISOString(), members: [me], turnsEach: 1, seconds: 90, pickSeconds: DEFAULT_PICK, answerBy: "voice", packs: PACKS.map((p) => p.id) };
+    const g = { code: newCode(), hostId: me, created: new Date().toISOString(), members: [me], turnsEach: 1, seconds: 90, pickSeconds: DEFAULT_PICK, answerBy: "type", packs: PACKS.map((p) => p.id) };
     backToLobby(g);
     data.games[g.code] = g;
     await save();
@@ -553,6 +561,7 @@ async function handleApi(req, res, url) {
   const needTurn = () => { if (b.turn !== g.turn) throw fail(409, "The game has moved on"); };
   const needDrawer = () => { if (g.drawerId !== me) throw fail(403, "Only the artist can do that"); };
 
+  let verdict;
   switch (action) {
     case "join":
       addMember(g, me);
@@ -602,6 +611,7 @@ async function handleApi(req, res, url) {
       needPhase("draw");
       needTurn();
       if (g.drawerId === me) throw fail(400, "You're drawing this one");
+      if (g.answerBy !== "voice") throw fail(409, "No need to buzz. Just type your guess.");
       if (g.queue.includes(me)) break;
       if (Date.now() >= g.endsAt) throw fail(409, "Time's up");
       if ((g.lockout[me] ?? 0) > Date.now()) throw fail(409, "Give it a second");
@@ -625,15 +635,22 @@ async function handleApi(req, res, url) {
       break;
     }
 
-    case "guess": { // typed: the server checks it
+    case "guess": { // typed: anyone, any time, and the first right one wins. Nothing here waits, so first in is first judged.
+      if (g.phase === "reveal" && b.turn === g.turn) {
+        const w = current(g).winnerId;
+        throw fail(409, w && w !== me ? `Too late! ${profiles.name(w)} got it first` : "Time's up");
+      }
       needPhase("draw");
       needTurn();
+      if (g.answerBy !== "type") throw fail(409, "Say it out loud when you're up");
+      if (g.drawerId === me) throw fail(400, "You're drawing this one");
       const text = String(b.text ?? "").replace(/\s+/g, " ").trim().slice(0, 40);
       if (!text) throw fail(400, "Type a guess first");
-      if (g.answerBy !== "type" || g.queue[0] !== me) throw fail(409, "It's not your turn to answer");
-      const verdict = judge(text, g.word);
+      if (Date.now() >= g.endsAt) throw fail(409, "Time's up");
+      if ((g.lockout[me] ?? 0) > Date.now()) throw fail(429, "Give it a second");
+      verdict = judge(text, g.word);
       if (verdict === "right") endTurn(g, me);
-      else dropFront(g, verdict, verdict === "close" ? "" : text); // a near miss would give it away
+      else miss(g, me, verdict, verdict === "close" ? "" : text, RETYPE_MS); // a near miss would give it away
       break;
     }
 
@@ -671,7 +688,7 @@ async function handleApi(req, res, url) {
   }
   push(g);
   await save();
-  return json(res, 200, { ok: true });
+  return json(res, 200, { ok: true, verdict });
 }
 
 const server = createServer(async (req, res) => {

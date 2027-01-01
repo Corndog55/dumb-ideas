@@ -23,6 +23,7 @@ function note(freq, at, len, type = "triangle", vol = 0.25) {
 
 const SOUNDS = {
   buzz: () => [660, 880].forEach((f, i) => note(f, i * 0.09, 0.25, "square", 0.12)),
+  guess: () => note(440, 0, 0.12, "triangle", 0.15), // soft, since typed guesses come in quickly
   wrong: () => [220, 165].forEach((f, i) => note(f, i * 0.16, 0.3, "sawtooth", 0.12)),
   right: () => [523, 659, 784, 1047].forEach((f, i) => note(f, i * 0.1, 0.45)),
   over: () => [392, 330, 262].forEach((f, i) => note(f, i * 0.2, 0.4)),

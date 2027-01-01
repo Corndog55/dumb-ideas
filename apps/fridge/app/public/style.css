@@ -161,6 +161,7 @@ summary { cursor: pointer; }
 .d1 { width: 13px; height: 13px; }
 .d2 { width: 26px; height: 26px; }
 .status { margin: 8px 0 0; min-height: 1.4em; text-align: center; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status div { overflow: hidden; text-overflow: ellipsis; }
 .head { margin-bottom: 4px; }
 .blanks { margin: 4px 0 10px; }
 .answer { margin-bottom: 10px; }
@@ -246,6 +247,10 @@ aside { overflow: hidden; display: flex; flex-direction: column; min-height: 0; 
 .tv-open { padding: .9em 1.1em; border-radius: 1.1em; border: .16em dashed var(--muted); font: 1.7em/1.2 var(--show); }
 .tv-log { display: grid; gap: .2em; font-size: 1.15em; }
 .tv-log > :not(:first-child) { color: var(--muted); }
+.tv-log.feed { gap: .45em; font-size: 1.35em; }
+.tv-log.feed div { display: flex; align-items: center; gap: .5em; min-width: 0; }
+.tv-log.feed span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-log.feed .avatar { width: 1.7em; height: 1.7em; flex: none; }
 .tv-result { display: flex; align-items: center; gap: .6em; font: 2.4em/1.1 var(--show); }
 .tv-result .avatar { width: 2.6em; height: 2.6em; }
 .tv-result.won { background: var(--yellow); border-radius: .5em; padding: .4em .5em; animation: pop .25s ease-out; }

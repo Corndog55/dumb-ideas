@@ -117,7 +117,7 @@ async function renderHome() {
   const { input, submit } = codeIn("#/g/");
   const list = h("div");
   const tvLink = h("p", { class: "center" }, h("a", { href: "#/tv" }, "Is this the TV? Show a game here"));
-  const intro = [h("h1", { class: "logo" }, "Fridge Worthy"), h("p", { class: "lead" }, "One person draws on their phone. The TV shows it live. Everyone else buzzes in to guess.")];
+  const intro = [h("h1", { class: "logo" }, "Fridge Worthy"), h("p", { class: "lead" }, "One person draws on their phone. The TV shows it live. Everyone else guesses on their phones, and the first right answer wins.")];
   if (!profile.me) return fill(main, intro, nameCards("What's your name?", "Get started", route), tvLink);
   fill(main, intro,
     h("div", { class: "card stack" }, h("h2", {}, "Join a game"), h("div", { class: "row" }, h("div", { class: "grow" }, input), h("button", { class: "btn primary", onclick: submit }, "Join"))),
@@ -204,7 +204,7 @@ function setupScreen(g) {
     segment("Drawings each", "turnsEach", options.turnsEach, (n) => n),
     segment("Seconds to pick a word", "pickSeconds", options.pickSeconds, (n) => n),
     segment("Seconds to draw", "seconds", options.seconds, (n) => n),
-    segment("Answers", "answerBy", ["voice", "type"], (v) => (v === "voice" ? "Out loud" : "Typed")),
+    segment("Answers", "answerBy", ["type", "voice"], (v) => (v === "voice" ? "Out loud" : "Typed")),
   ];
   const rulesBox = h("div");
   const drawRules = (g) => fill(rulesBox, settings.map((s) => s(g)), h("p", { class: "muted" }, howToAnswer(g)));
@@ -239,14 +239,14 @@ function setupScreen(g) {
 
 const howToAnswer = (g) => g.answerBy === "voice"
   ? "Buzz in, say your answer when you're first in line, and the artist taps right or wrong."
-  : "Buzz in, type your answer, and the game checks it when you're first in line.";
+  : "Everyone types guesses at the same time. The first right one wins.";
 
 // ---------- a turn ----------
 
 function pickScreen(g) {
   const time = clock();
   if (!g.drawing) {
-    fill(main, h("div", { class: "pick" }, av(g.drawer, 120), h("h1", {}, `${g.drawer.name} is up`), h("p", { class: "lead" }, "They're picking something to draw. Get ready to buzz."), menuBtn()));
+    fill(main, h("div", { class: "pick" }, av(g.drawer, 120), h("h1", {}, `${g.drawer.name} is up`), h("p", { class: "lead" }, "They're picking something to draw. Get ready to guess."), menuBtn()));
     return () => {};
   }
   navigator.vibrate?.(200);
@@ -336,26 +336,36 @@ function guesserScreen(g) {
   const line = h("ol", { class: "line" });
   const log = h("p", { class: "status" });
   const typed = g.answerBy === "type";
-  const input = h("input", { type: "text", maxlength: 40, placeholder: "Your answer", autocomplete: "off", autocapitalize: "off", enterkeyhint: "send", "aria-label": "Your answer" });
+  const input = h("input", { type: "text", maxlength: 40, placeholder: "Type your guess", autocomplete: "off", autocapitalize: "off", enterkeyhint: "send", "aria-label": "Your answer" });
   const submitBtn = h("button", { class: "btn primary", type: "submit" }, "Send");
-  const form = h("form", { class: "row answer", hidden: true, onsubmit: (e) => {
+  const form = h("form", { class: "row answer", onsubmit: async (e) => {
     e.preventDefault();
-    if (submitBtn.disabled) return;
-    act(async () => { await send("guess", { turn: g.turn, text: input.value }); input.value = ""; })();
+    const text = input.value.trim();
+    if (!text || sending) return;
+    input.focus(); // tapping Send shouldn't put the keyboard away
+    input.value = "";
+    sending = true;
+    try {
+      const { verdict } = await send("guess", { turn: g.turn, text });
+      input.placeholder = verdict === "close" ? "So close! Try again" : "Nope. Try again";
+    } catch (e) {
+      if (!input.value) input.value = text;
+      toast(e.message);
+    }
+    sending = false;
   } }, h("div", { class: "grow" }, input), submitBtn);
   const buzz = h("button", { class: "buzzer", onclick: () => {
     navigator.vibrate?.(40);
-    // Opening the keyboard has to happen right in the tap, so they can type while they wait in line.
-    if (typed) { form.hidden = false; input.focus(); }
     send("buzz", { turn: g.turn }).catch((e) => { toast(e.message); if (update) update(game); });
   } }, "I know it!");
   const nevermind = h("button", { class: "btn", onclick: act(() => send("unbuzz", { turn: g.turn })) }, "Never mind");
   let unlock = null;
   let wasUp = false;
+  let sending = false;
 
   fill(main, h("div", { class: "play" },
     h("div", { class: "row head" }, av(g.drawer, 36), h("div", { class: "grow" }, h("b", {}, g.drawer.name), " is drawing"), time, menuBtn()),
-    word, form, h("div", { class: "page" }, board.canvas), zone, line, log));
+    word, typed ? form : null, h("div", { class: "page" }, board.canvas), typed ? null : [zone, line], log));
 
   return (g) => {
     setClock(time, g.ms);
@@ -363,16 +373,14 @@ function guesserScreen(g) {
       word.dataset.shown = g.mask;
       fill(word, magnets(g.mask, g.mask.length > 14 ? "small" : ""));
     }
+    if (typed) return fill(log, g.log.slice(-3).reverse().map((l) => h("div", {}, logLine(l))));
     const spot = g.queue.findIndex((p) => p.id === profile.me.id) + 1;
     const up = spot === 1;
     if (up && !wasUp) navigator.vibrate?.([120, 60, 120]);
     wasUp = up;
-    form.hidden = !typed || !spot;
-    submitBtn.disabled = !up;
-    submitBtn.textContent = up ? "Send" : "Wait…";
     clearTimeout(unlock);
     if (up) {
-      fill(zone, h("div", { class: "yourturn" }, h("b", {}, typed ? "You're up! Send it" : "You're up! Say it out loud"), timeBar(g.frontMs, g.frontOf)));
+      fill(zone, h("div", { class: "yourturn" }, h("b", {}, "You're up! Say it out loud"), timeBar(g.frontMs, g.frontOf)));
     } else if (spot) {
       fill(zone, h("div", { class: "inline" }, h("b", {}, `You're ${ordinal(spot)} in line`), nevermind));
     } else {
