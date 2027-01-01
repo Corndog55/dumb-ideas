@@ -5,15 +5,15 @@ Fridge Worthy: a party drawing and guessing game. Served at `https://fridge.almo
 1. **Join.** One person starts a game and shares the 4-letter code, link, or QR code. Everyone joins on their own phone. People can join late.
 2. **Put it on the TV.** Open `#/tv/<CODE>` on anything that casts, or open `#/tv` on the TV itself and type the code.
 3. **Draw.** The artist picks one of three words and draws on their phone. The TV and the other phones show each line as it's drawn.
-4. **Buzz in.** Anyone who knows it hits the button. The TV lists everyone in the order they buzzed, beside the drawing, which stays up the whole time. The first in line has 12 seconds to answer (20 when answers are typed), then the next person is up.
+4. **Guess.** Everyone types guesses at the same time, as many as they like. The first right one the server gets wins. The TV shows who guessed what beside the drawing, which stays up the whole time.
 5. **Score.** A right answer ends the turn: 50 to 100 points for the guesser (faster is better) and 50 for the artist. The final screen hangs every drawing on the fridge. "Share the results" makes a picture of the scores and up to 6 drawings (`app/public/share.js`) and opens the phone's share menu; tapping a drawing shares just that one.
 
 ## Host settings
 
-- **Answers.** "Out loud": the person says it and the artist taps Yes or Nope. "Typed": the person types it (they can start while in line) and the server checks it. `app/guess.js` allows for small typos.
+- **Answers.** "Typed" (the default) works as above; `app/guess.js` allows for small typos, and a near miss shows as "so close" without the text. "Out loud": people hit a button to get in line, and the TV lists them in the order they buzzed. The first in line has 12 seconds to say it, and the artist taps Yes or Nope.
 - **Drawings each** (1 to 3), **seconds to pick a word** (10, 20, 30, 60; when time runs out the game picks the first one), **seconds to draw** (60, 90, 120), and which decks of words to use ("Check all" and "Clear all" switch every deck at once).
 
-The blanks on the TV open one letter at half time, and a second one later for longer words. When time runs out, up to 3 people already in line still get to answer. After a miss, a player waits 3 seconds before buzzing again.
+The blanks on the TV open one letter at half time, and a second one later for longer words. Out loud, up to 3 people already in line when time runs out still get to answer. After a miss, a player waits 3 seconds to buzz again, or 1 second to type again.
 
 The host can skip a turn, end early, or remove someone. If the host is gone for 20 seconds, anyone can take over. An artist who is gone that long loses the turn.
 

@@ -54,7 +54,7 @@ export function openTv(code, main, offline) {
     if (!a) return;
     if (b.phase === "reveal" && a.phase === "draw") return play(b.winner ? "right" : "over");
     if (b.phase !== "draw" || a.phase !== "draw") return;
-    if (b.log.length && JSON.stringify(b.log) !== JSON.stringify(a.log)) play("wrong");
+    if (b.log.length && JSON.stringify(b.log) !== JSON.stringify(a.log)) play(b.answerBy === "type" ? "guess" : "wrong");
     else if (b.queue.length > a.queue.length) play("buzz");
   }
 
@@ -105,9 +105,11 @@ export function openTv(code, main, offline) {
             rest.length ? h("ol", { class: "tv-next", start: 2 }, rest.slice(0, 4).map((p, i) => h("li", {}, h("i", {}, i + 2), av(p, 44), h("span", {}, p.name)))) : null,
             rest.length > 4 ? h("p", { class: "tv-more" }, `and ${rest.length - 4} more in line`) : null,
           ]
-        : h("div", { class: "tv-open" }, g.ms > 0 ? "Know it? Buzz in on your phone!" : "Time's up!"));
+        : h("div", { class: "tv-open" }, g.ms > 0 ? g.answerBy === "type" ? "Know it? Type it on your phone! First right answer wins." : "Know it? Buzz in on your phone!" : "Time's up!"));
       parts.lineKey = key;
-      fill(parts.log, g.log.slice(g.queue.length > 2 ? -1 : -3).reverse().map((l) => h("div", {}, logLine(l))));
+      const typed = g.answerBy === "type";
+      parts.log.classList.toggle("feed", typed);
+      fill(parts.log, g.log.slice(typed ? -5 : g.queue.length > 2 ? -1 : -3).reverse().map((l) => h("div", {}, typed ? av(l, 44) : null, h("span", {}, logLine(l)))));
     }
     fill(parts.scores, ranked(g.people).slice(0, drawing && g.queue.length > 3 ? 2 : 6).map((p) => h("div", {}, av(p, 32), h("span", {}, p.name), h("b", {}, p.score))));
   }
